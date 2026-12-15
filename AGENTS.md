@@ -54,7 +54,7 @@ breakdown/
 │   │   ├── db/                 SQL (postgres.js via Hyperdrive), migrations
 │   │   ├── lib/                fcm.ts, sms.ts, routes-api.ts, auth.ts, geo.ts
 │   │   └── types.ts
-│   └── test/                   vitest + @cloudflare/vitest-pool-workers
+│   └── test/                   vitest 4 + @cloudflare/vitest-plugin
 └── dashboard/                  ops web app (React + Vite), served as Worker static assets
 ```
 
@@ -314,9 +314,9 @@ GET  /v1/me/jobs               history (paged)
 ## 12. Milestones (do them in order and tick each one off)
 
 ### M0: Foundation
-- [ ] Monorepo, melos, lint rules, CI (format, analyze, test, size budget)
-- [ ] `backend/` with Hono, wrangler config above, vitest pool-workers, `/health`
-- [ ] Postgres (Neon/Supabase) + PostGIS, migrations, Hyperdrive binding
+- [ ] Monorepo, melos, lint rules, CI (format, analyze, test, size budget). *Written; format, analyze and tests pass locally. CI has not run on GitHub, and the size job has never run. After its first run, record the sizes in `tool/size_baseline.json`.*
+- [x] `backend/` with Hono, wrangler config above, vitest plugin, `/health`
+- [ ] Postgres (Neon/Supabase) + PostGIS, migrations, Hyperdrive binding. *Migrations are written and tested on a local PostGIS (`DATABASE_URL=... pnpm db:migrate`). The hosted database and Hyperdrive are still to create.*
 - [ ] **Blocked until the owner enables R2:** create bucket `breakdown-media`, add its binding and API token secrets (needed for M1 document upload)
 
 ### M1: Auth & profiles
