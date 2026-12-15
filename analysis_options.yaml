@@ -1,0 +1,22 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  exclude:
+    - "**/build/**"
+    - "**/android/**"
+    - "**/ios/**"
+    - backend/**
+    - "**/lib/src/l10n/**"
+
+formatter:
+  page_width: 100
+
+linter:
+  rules:
+    - prefer_single_quotes
+    - directives_ordering
+    - unawaited_futures

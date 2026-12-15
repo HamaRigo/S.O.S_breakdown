@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "breakdown-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "kv_namespaces": [{ "binding": "CONFIG", "id": "92600f299102482f89bb1018726f8571" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "JOB_ROOM", "class_name": "JobRoom" },
+      { "name": "ZONE_INDEX", "class_name": "ZoneIndex" },
+      { "name": "SOS_INBOX", "class_name": "SosInbox" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["JobRoom", "ZoneIndex", "SosInbox"] }],
+  // Add "r2_buckets" and "hyperdrive" once those resources exist (AGENTS.md §4).
+  "observability": { "enabled": true }
+}

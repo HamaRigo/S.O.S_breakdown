@@ -1,0 +1,14 @@
+.DS_Store
+.dart_tool/
+build/
+coverage/
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+*.keystore
+*.jks
+key.properties
+# --dart-define-from-file secrets (golden rule 6)
+dart_defines*.json

@@ -1,0 +1,25 @@
+name: breakdown_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+workspace:
+  - apps/client
+  - apps/provider
+  - packages/core
+  - packages/domain
+  - packages/ui_kit
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  melos: ^8.11.0
+
+melos:
+  scripts:
+    format:
+      run: dart format --output=none --set-exit-if-changed .
+    analyze:
+      run: flutter analyze
+    test:
+      run: dart run melos exec --dir-exists=test -- flutter test
