@@ -9,6 +9,8 @@ export interface AppEnv extends Env {
   SMS_DEV_LOG?: string;
   /** Without it, candidates are ranked by straight-line distance. */
   GOOGLE_ROUTES_API_KEY?: string;
+  /** Without it, no push messages are sent. */
+  FCM_SERVICE_ACCOUNT_JSON?: string;
   CITY?: string;
 }
 

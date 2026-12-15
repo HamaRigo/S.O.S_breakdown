@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:client_app/main.dart';
@@ -26,6 +27,11 @@ class FakeServer {
   final cars = <Map<String, Object?>>[];
   Map<String, Object?>? request;
   String status = 'searching';
+
+  /// The live connection, as the app sees it.
+  final socket = StreamController<Object?>.broadcast();
+  final connections = <(Uri, Map<String, String>)>[];
+  void push(Map<String, Object?> message) => socket.add(jsonEncode(message));
 
   Future<http.Response> handle(http.Request r) async {
     http.Response reply(Object body, [int code = 200]) => http.Response(jsonEncode(body), code);
@@ -83,6 +89,10 @@ Widget app(FakeServer server, MemoryTokens tokens, {List<Uri>? opened}) => Provi
           tokens: tokens,
           client: MockClient(server.handle),
         ),
+        connect: (url, headers) async {
+          server.connections.add((url, headers));
+          return (messages: server.socket.stream, close: () async {});
+        },
       ),
     ),
     locationProvider.overrideWithValue(() async => (lat: 25.0, lng: 51.0)),
@@ -93,7 +103,7 @@ Widget app(FakeServer server, MemoryTokens tokens, {List<Uri>? opened}) => Provi
 
 /// A job on screen keeps polling and animating, so it never "settles".
 Future<void> poll(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 3));
+  await tester.pump(const Duration(seconds: 10));
   await tester.pump(const Duration(milliseconds: 500));
 }
 
@@ -145,8 +155,20 @@ void main() {
     expect(find.text('Help is on the way'), findsOneWidget);
     expect(find.text('KRS-214'), findsOneWidget);
 
+    // No waiting for the next poll from here: the live connection brings these.
+    expect(server.connections.single.$1, Uri.parse('wss://api.test/v1/jobs/abcd1234/socket'));
+    expect(server.connections.single.$2, {'Authorization': 'Bearer t'});
+    server.push({'t': 'pos', 'lat': 25.01, 'lng': 51.0});
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('1.1 km away (straight line)'), findsOneWidget);
+    server.push({'t': 'eta', 'sec': 350});
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Arriving in about 6 min'), findsOneWidget);
+
     server.status = 'completed';
-    await poll(tester);
+    server.push({'t': 'status', 's': 'completed'});
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Pay in cash: 150.00'), findsOneWidget);
   });
 

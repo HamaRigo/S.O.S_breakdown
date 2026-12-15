@@ -3,7 +3,10 @@ import type { AppEnv } from '../env';
 import { zoneIndex } from '../lib/city';
 import { connect } from '../lib/db';
 import { distanceM, type Point } from '../lib/geo';
-import { rankByDrivingTime } from '../lib/routes-api';
+import {
+  type App, type Notice, offerClosedMessage, offerMessage, pushTo, statusMessage,
+} from '../lib/push';
+import { drivingSeconds, rankByDrivingTime } from '../lib/routes-api';
 import { Timers } from './timers';
 import { FINAL, type JobAction, type JobActor, type JobStatus, nextStatus } from './transitions';
 import { FRESH_MS } from './ZoneIndex';
@@ -11,6 +14,13 @@ import { FRESH_MS } from './ZoneIndex';
 export const OFFER_MS = 20_000;
 export const NO_PROVIDER_MS = 4 * 60_000;
 const RETRY_MS = 10_000;
+export const ETA_MS = 45_000;
+const MAX_SOCKETS = 3;
+/** Status changes worth telling the client about when the app is in the background. */
+const CLIENT_NOTICES: Partial<Record<JobStatus, Notice>> = {
+  on_the_way: 'on_the_way', arrived: 'arrived', completed: 'completed',
+  no_provider_found: 'no_provider_found',
+};
 const ARRIVAL_RADIUS_M = 200;
 
 export type NewJob = {
@@ -34,6 +44,8 @@ export type Job = NewJob & {
   version: number;
 };
 
+export type ProviderPosition = Point & { h?: number; v?: number; ts: number };
+type Eta = { sec: number; at: number };
 export type ActionInput = { finalPrice?: number; reason?: string };
 export type Result = { ok: true; job: Job } | { ok: false; error: string };
 
@@ -87,6 +99,98 @@ export class JobRoom extends DurableObject<AppEnv> {
     job.status = status;
     job.at[status] = Date.now();
     this.save(job, { type, actor });
+    this.announce(job);
+  }
+
+  /** Tells open apps about the new status at once, and the others by push. */
+  private announce(job: Job): void {
+    const { id, status, clientId, providerId } = job;
+    const message = { t: 'status', s: status, at: job.at[status] };
+    this.broadcast([clientId, providerId], message);
+    if (FINAL.includes(status)) {
+      for (const ws of this.ctx.getWebSockets()) ws.close(1000, 'job over');
+    }
+    const notice = CLIENT_NOTICES[status];
+    if (notice) this.push(clientId, 'client', statusMessage(id, status, notice));
+    if (status === 'cancelled_by_client' && providerId) {
+      this.push(providerId, 'provider', statusMessage(id, status, 'cancelled_by_client'));
+    }
+  }
+
+  private push(userId: string, app: App, build: Parameters<typeof pushTo>[3]): void {
+    // Not awaited: dispatch never waits for Firebase or for the token lookup.
+    this.ctx.waitUntil(pushTo(this.env, userId, app, build));
+  }
+
+  private transmit(ws: WebSocket, message: object): void {
+    try {
+      ws.send(JSON.stringify(message));
+    } catch {
+      // The socket is closing. The app reconnects and is brought up to date then.
+    }
+  }
+
+  /** Recipients are named each time, so a provider removed from the job hears nothing more. */
+  private broadcast(userIds: (string | null)[], message: object): void {
+    for (const userId of userIds) {
+      if (!userId) continue;
+      for (const ws of this.ctx.getWebSockets(userId)) this.transmit(ws, message);
+    }
+  }
+
+  /** The WebSocket upgrade. Hibernation means an idle room costs nothing. */
+  override async fetch(request: Request): Promise<Response> {
+    const userId = request.headers.get('X-User-Id');
+    const isMember = (j: Job | null): j is Job =>
+      !!j && !!userId && (userId === j.clientId || userId === j.providerId);
+    const before = this.load();
+    if (!isMember(before)) return Response.json({ error: 'NOT_FOUND' }, { status: 404 });
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+      return Response.json({ error: 'UPGRADE_REQUIRED' }, { status: 426 });
+    }
+    const position = before.providerId && !FINAL.includes(before.status)
+      ? await zoneIndex(this.env).position(before.providerId) : null;
+
+    // Read again: the job may have moved on while the position was looked up.
+    const job = this.load();
+    if (!isMember(job)) return Response.json({ error: 'NOT_FOUND' }, { status: 404 });
+    for (const old of this.ctx.getWebSockets(userId!).slice(MAX_SOCKETS - 1)) old.close(1000, 'replaced');
+    const [mine, theirs] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
+    this.ctx.acceptWebSocket(theirs, [userId!]);
+
+    this.transmit(theirs, { t: 'status', s: job.status, at: job.at[job.status] });
+    if (position && userId === job.clientId && job.providerId === before.providerId) {
+      this.transmit(theirs, { t: 'pos', lat: position.lat, lng: position.lng, ts: position.seenAt });
+    }
+    const eta = this.ctx.storage.kv.get<Eta>('eta');
+    if (eta && job.status === 'on_the_way') {
+      this.transmit(theirs, { t: 'eta', sec: Math.max(0, eta.sec - Math.round((Date.now() - eta.at) / 1000)) });
+    }
+    if (FINAL.includes(job.status)) theirs.close(1000, 'job over');
+    return new Response(null, { status: 101, webSocket: mine });
+  }
+
+  /** A position from the assigned provider, passed on to the client. */
+  position(providerId: string, at: ProviderPosition): void {
+    const job = this.load();
+    if (!job || job.providerId !== providerId || FINAL.includes(job.status)) return;
+    this.broadcast([job.clientId], { t: 'pos', lat: at.lat, lng: at.lng, h: at.h, v: at.v, ts: at.ts });
+  }
+
+  /** Recalculated on a timer, not on every position (AGENTS.md §7). */
+  private async refreshEta(): Promise<void> {
+    const job = this.load()!;
+    const key = this.env.GOOGLE_ROUTES_API_KEY;
+    if (!key || job.status !== 'on_the_way' || !job.providerId) return;
+    this.timers.set('eta', ETA_MS);
+    const from = await zoneIndex(this.env).position(job.providerId);
+    if (!from || Date.now() - from.seenAt > FRESH_MS) return;
+    const sec = await drivingSeconds(key, from, job.pickup);
+
+    const now = this.load()!;
+    if (sec === null || now.status !== 'on_the_way' || now.providerId !== job.providerId) return;
+    this.ctx.storage.kv.put('eta', { sec, at: Date.now() } satisfies Eta);
+    this.broadcast([now.clientId, now.providerId], { t: 'eta', sec });
   }
 
   private liveOffer(providerId: string): Offer | null {
@@ -105,6 +209,7 @@ export class JobRoom extends DurableObject<AppEnv> {
   private closeOffers(): void {
     for (const o of this.sql.exec<Offer>('select * from offers where response is null').toArray()) {
       this.respond(o.provider_id, 'expired');
+      this.push(o.provider_id, 'provider', offerClosedMessage(this.load()!.id));
     }
   }
 
@@ -167,7 +272,7 @@ export class JobRoom extends DurableObject<AppEnv> {
             'insert into offers (provider_id, wave, sent_at, expires_at) values (?, ?, ?, ?)',
             c.id, job.round, Date.now(), Date.now() + OFFER_MS);
           this.timers.set('offer', OFFER_MS, c.id);
-          // M3 sends the push message here.
+          this.push(c.id, 'provider', offerMessage(job.id, Date.now() + OFFER_MS));
         }
         this.timers.cancel('dispatch');
         this.move(job, 'offered', null);
@@ -205,6 +310,7 @@ export class JobRoom extends DurableObject<AppEnv> {
     this.timers.cancel('deadline');
     this.timers.cancel('dispatch');
     this.timers.cancel('reconcile', providerId);
+    if (this.env.GOOGLE_ROUTES_API_KEY) this.timers.set('eta', 0);
     this.move(job, 'on_the_way', providerId);
     await this.timers.arm();
     await this.sync();
@@ -269,8 +375,14 @@ export class JobRoom extends DurableObject<AppEnv> {
       this.timers.set('deadline', NO_PROVIDER_MS);
       this.timers.set('dispatch', RETRY_MS);
       this.move(job, 'searching', null);
+      this.push(job.clientId, 'client', statusMessage(job.id, 'searching', 'searching_again'));
+      for (const ws of this.ctx.getWebSockets(userId)) ws.close(1000, 'removed');
     } else {
       this.move(job, to, userId);
+    }
+    if (to !== 'on_the_way') {
+      this.timers.cancel('eta');
+      this.ctx.storage.kv.delete('eta');
     }
 
     if (assigned && (FINAL.includes(to) || to === 'cancelled_by_provider')) {
@@ -330,6 +442,9 @@ export class JobRoom extends DurableObject<AppEnv> {
           break;
         case 'sync':
           await this.sync();
+          break;
+        case 'eta':
+          await this.refreshEta();
           break;
       }
     });

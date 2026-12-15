@@ -3,12 +3,24 @@ import 'package:domain/domain.dart';
 import 'api_client.dart';
 import 'jobs.dart';
 import 'models.dart';
+import 'realtime.dart';
 
 /// Typed calls to the backend.
 class BreakdownApi {
-  BreakdownApi(this.client);
+  BreakdownApi(this.client, {this.connect = connectWebSocket});
 
   final ApiClient client;
+  final SocketConnector connect;
+
+  /// Live updates for a job this user is on.
+  Stream<JobEvent> jobEvents(String jobId) {
+    final url = client.baseUrl.resolve('/v1/jobs/$jobId/socket');
+    return jobEventStream(
+      url.replace(scheme: url.scheme == 'https' ? 'wss' : 'ws'),
+      () async => {'Authorization': 'Bearer ${await client.tokens.read()}'},
+      connect,
+    );
+  }
 
   Future<void> requestCode(String phone) =>
       client.send('POST', '/v1/auth/otp/request', body: {'phone': phone});

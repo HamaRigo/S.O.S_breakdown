@@ -37,7 +37,7 @@ class FakeServer {
 
   Future<http.Response> handle(http.Request r) async {
     http.Response reply(Object body) => http.Response(jsonEncode(body), 200);
-    final open = status != null && status != 'completed';
+    final open = status != null && status != 'completed' && status != 'cancelled_by_client';
     switch ('${r.method} ${r.url.path}') {
       case 'GET /v1/me':
         return reply({
@@ -170,6 +170,27 @@ void main() {
     await poll(tester);
 
     expect(server.actions.last, {'action': 'complete', 'finalPrice': 15000});
+    expect(find.text('Waiting for jobs'), findsOneWidget);
+  });
+
+  testWidgets('is told when the client cancels a job in hand', (tester) async {
+    final server = FakeServer()
+      ..online = true
+      ..status = 'on_the_way'
+      ..provider = {
+        'services': ['battery'],
+        'truckType': 'flatbed',
+        'truckPlate': '1',
+        'verified': true,
+      };
+    await tester.pumpWidget(app(server, []));
+    await tester.pump();
+    await poll(tester);
+    expect(find.text('Navigating'), findsOneWidget);
+
+    server.status = 'cancelled_by_client';
+    await poll(tester);
+    expect(find.text('The client cancelled the job.'), findsOneWidget);
     expect(find.text('Waiting for jobs'), findsOneWidget);
   });
 }

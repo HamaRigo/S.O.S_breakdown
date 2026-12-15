@@ -2,7 +2,7 @@
 
 An on-demand roadside assistance platform, similar to a ride-hailing app but for car breakdowns. A client asks for help, the nearest available provider accepts, and both follow the job live until it's done. SOS is available on every job screen.
 
-> **Status: first job screens.** A client can request help and follow the job, and an approved provider can go online, accept and complete it. The apps refresh by polling and work only while open. Maps, push notifications, live tracking and SOS alerts are **designed but not built**; the SOS button only offers to call emergency services.
+> **Status: first job screens.** A client can request help and follow the job, and an approved provider can go online, accept and complete it. Job updates and the provider's position arrive over a live connection while the app is open. Push notifications are built on the server but the apps cannot receive them yet. Maps and SOS alerts are **designed but not built**; the SOS button only offers to call emergency services.
 
 - Product and technical plan: [`Roadside-Assistance-App-Plan (1).md`](<Roadside-Assistance-App-Plan (1).md>)
 - Build instructions and full specification: [`AGENTS.md`](AGENTS.md)
@@ -34,9 +34,9 @@ An on-demand roadside assistance platform, similar to a ride-hailing app but for
 | Client app | Login, cars, contacts, requests, job status, Arabic and English | Map, live tracking, history, rating, SOS alerts |
 | Provider app | Login, sign-up, going online, offers, job steps | Documents, background tracking, push, earnings, SOS alerts |
 | `domain` package | Job statuses and transition rules | Pricing, validation |
-| `core` package | API client, login, models | Live connection |
+| `core` package | API client, login, models, live connection | |
 | `ui_kit` package | Theme, translations, login, shared job widgets | Map widgets |
-| Backend | Login, profile, vehicles, contacts, device tokens, provider approval, jobs and dispatch | Realtime, push, SOS |
+| Backend | Login, profile, vehicles, contacts, device tokens, provider approval, jobs and dispatch, live updates, push sending | SOS |
 | Database | Migrations | Hosted Postgres and Hyperdrive |
 | SMS | Printed to the log in development | Choose a provider |
 | File storage | Nothing | R2 must be enabled first |

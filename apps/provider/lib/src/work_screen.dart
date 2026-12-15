@@ -17,7 +17,9 @@ class WorkScreen extends ConsumerStatefulWidget {
 }
 
 class _WorkScreenState extends ConsumerState<WorkScreen> {
-  static const _heartbeat = Duration(seconds: 20);
+  static const _waiting = Duration(seconds: 20);
+  // On a job the client is watching (AGENTS.md §9). Just under the poll interval.
+  static const _onJob = Duration(milliseconds: 2500);
 
   bool _online = false;
   Job? _job;
@@ -28,7 +30,19 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
     final api = ref.read(apiProvider);
     final state = await api.providerState();
     final job = state.jobId == null ? null : await api.job(state.jobId!);
+    final previous = _job;
+    // A job in hand that vanishes may have been cancelled under the provider.
+    final cancelled =
+        job == null &&
+        previous != null &&
+        previous.status != JobStatus.offered &&
+        (await api.job(previous.id)).status == JobStatus.cancelledByClient;
     if (!mounted) return;
+    // Another refresh may have reported it while this one was waiting.
+    if (cancelled && _job != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).clientCancelled)));
+    }
     setState(() {
       _online = state.online;
       _job = job;
@@ -38,7 +52,8 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
 
   /// The heartbeat that keeps this provider eligible (AGENTS.md §9).
   Future<void> _report({bool now = false}) async {
-    if (!now && _sent != null && DateTime.now().difference(_sent!) < _heartbeat) return;
+    final every = _job == null || _job!.status == JobStatus.offered ? _waiting : _onJob;
+    if (!now && _sent != null && DateTime.now().difference(_sent!) < every) return;
     final at = await ref.read(locationProvider)();
     await ref.read(apiProvider).sendLocation(at.lat, at.lng);
     _sent = DateTime.now();

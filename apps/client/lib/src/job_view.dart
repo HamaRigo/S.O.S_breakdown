@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,11 +19,61 @@ class JobView extends ConsumerStatefulWidget {
 
 class _JobViewState extends ConsumerState<JobView> {
   Job? _job;
+  StreamSubscription<JobEvent>? _events;
+  Position2? _provider;
+  Duration? _eta;
+  bool _loading = false;
+  bool _stale = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _events = ref.read(apiProvider).jobEvents(widget.jobId).listen(_onEvent);
+  }
+
+  @override
+  void dispose() {
+    _events?.cancel();
+    super.dispose();
+  }
+
+  void _onEvent(JobEvent event) {
+    switch (event) {
+      case JobStatusEvent():
+        // The details that go with the new status come from the API.
+        unawaited(_refresh().onError((e, _) => debugPrint('Refresh failed: $e')));
+      case ProviderPositionEvent(:final lat, :final lng):
+        setState(() => _provider = (lat: lat, lng: lng));
+      case EtaEvent(:final eta):
+        setState(() => _eta = eta);
+    }
+  }
+
+  /// One load at a time, so an older answer never replaces a newer one.
   Future<void> _refresh() async {
-    final job = await ref.read(apiProvider).job(widget.jobId);
-    widget.onLoaded();
-    if (mounted) setState(() => _job = job);
+    if (_loading) {
+      _stale = true;
+      return;
+    }
+    _loading = true;
+    try {
+      do {
+        _stale = false;
+        final job = await ref.read(apiProvider).job(widget.jobId);
+        if (!mounted) return;
+        widget.onLoaded();
+        setState(() {
+          // Where a provider was says nothing about the next one.
+          if (job.other == null) {
+            _provider = null;
+            _eta = null;
+          }
+          _job = job;
+        });
+      } while (_stale);
+    } finally {
+      _loading = false;
+    }
   }
 
   Future<void> _cancel() async {
@@ -47,7 +99,8 @@ class _JobViewState extends ConsumerState<JobView> {
   Widget build(BuildContext context) {
     final job = _job;
     return Poller(
-      interval: const Duration(seconds: 3),
+      // The live connection brings changes at once. This covers it being down.
+      interval: const Duration(seconds: 10),
       onTick: _refresh,
       child: job == null
           ? const Center(child: CircularProgressIndicator())
@@ -94,6 +147,17 @@ class _JobViewState extends ConsumerState<JobView> {
         if (status == JobStatus.noProviderFound) Text(l.noProviderBody),
         if (steps > 0)
           ProgressSteps(labels: [l.stepAccepted, l.stepOnTheWay, l.stepArrived], done: steps),
+        if (status == JobStatus.onTheWay && (_eta != null || _provider != null)) ...[
+          const SizedBox(height: 12),
+          Text(
+            _eta != null
+                ? l.etaMinutes('${(_eta!.inSeconds / 60).ceil()}')
+                : l.distanceAway(
+                    distanceKm(_provider!, (lat: job.lat, lng: job.lng)).toStringAsFixed(1),
+                  ),
+            style: text.titleMedium,
+          ),
+        ],
         if (status == JobStatus.completed && job.finalPrice != null) ...[
           const SizedBox(height: 12),
           Text(l.payCash(money(job.finalPrice!)), style: text.titleLarge),

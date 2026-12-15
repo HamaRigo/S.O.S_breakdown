@@ -347,4 +347,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorNotApproved => 'لم تتم الموافقة على حسابك بعد.';
+
+  @override
+  String etaMinutes(String minutes) {
+    return 'الوصول خلال $minutes دقيقة تقريباً';
+  }
+
+  @override
+  String get clientCancelled => 'ألغى العميل الطلب.';
 }

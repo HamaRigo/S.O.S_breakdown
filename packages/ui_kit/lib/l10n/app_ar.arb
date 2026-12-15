@@ -109,5 +109,7 @@
   "errorJobOpen": "لديك طلب مفتوح بالفعل.",
   "errorLocation": "فعّل الموقع واسمح بالوصول للمتابعة.",
   "errorOnJob": "أنهِ طلبك الحالي أولاً.",
-  "errorNotApproved": "لم تتم الموافقة على حسابك بعد."
+  "errorNotApproved": "لم تتم الموافقة على حسابك بعد.",
+  "etaMinutes": "الوصول خلال {minutes} دقيقة تقريباً",
+  "clientCancelled": "ألغى العميل الطلب."
 }

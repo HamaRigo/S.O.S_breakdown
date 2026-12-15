@@ -16,7 +16,8 @@ Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.m
 | M1 Login and profiles | Mostly done |
 | M2 Dispatch | Built and tested locally |
 | M4, M5 App screens | Main screens built, working while the app is open |
-| M3, M6, M7 | Not started. **M3 is next** |
+| M3 Realtime and push | Built and tested locally; push never sent to a real phone |
+| M6, M7 | Not started |
 
 ---
 
@@ -98,8 +99,11 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 - [x] Driving-time ranking, tested against a fake (🔒 real calls need the Maps key)
 
 ### M3: Realtime and notifications
-- [ ] 🟢 Live connection per job, position forwarding, ETA every 45 s
-- [ ] 🔒 Push messages (needs Firebase)
+- [x] Live connection per job, position forwarding, both apps updated to use it
+- [x] Arrival time every 45 s, tested against a fake (🔒 real values need the Maps key)
+- [x] Server side of push, tested against a fake
+- [ ] 🔒 Apps receive push, and a real delivery test (needs Firebase)
+- [ ] 🟢 Save position history to `location_pings` (the table exists, nothing writes to it)
 
 ### M4: Client app
 - [x] Service picker, car picker, request, searching, status tracking, call and cancel (Stitch design style)
@@ -112,7 +116,7 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 - [ ] 🔒 Job popup with push and sound (needs Firebase); the in-app offer screen is built
 - [x] Online switch, offer with countdown, direction window and job steps (app must stay open)
 - [ ] 🟢 Earnings
-- [ ] 🟢 Tell the provider when the client cancels (now the job just disappears)
+- [x] Tell the provider when the client cancels
 
 ### M6: SOS and ops dashboard
 - [ ] 🟢 SOS logging (the button exists and only offers to call emergency services), live-location page, offline SMS fallback
@@ -137,7 +141,7 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 
 Tell the coding agent one of these:
 
-- `start M2 from PLAN.md`
+- `continue M4 from PLAN.md`
 - `R2 is enabled, add document upload`
 - `the database is ready, deploy the backend`
 

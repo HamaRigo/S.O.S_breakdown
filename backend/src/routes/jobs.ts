@@ -80,6 +80,14 @@ jobs.get('/current', async (c) => {
   return c.json({ jobId: row?.id ?? null });
 });
 
+/** Live updates for the client and the assigned provider. The job room checks who asks. */
+jobs.get('/:id/socket', (c) => {
+  const id = uuid(c.req.param('id'));
+  const headers = new Headers(c.req.raw.headers);
+  headers.set('X-User-Id', c.var.user.id);
+  return c.env.JOB_ROOM.getByName(id).fetch(new Request(c.req.raw, { headers }));
+});
+
 jobs.get('/:id', async (c) => {
   const id = uuid(c.req.param('id'));
   const { sql, user } = c.var;

@@ -137,5 +137,14 @@
   "errorJobOpen": "You already have an open job.",
   "errorLocation": "Turn on location and allow access to continue.",
   "errorOnJob": "Finish your current job first.",
-  "errorNotApproved": "Your account is not approved yet."
+  "errorNotApproved": "Your account is not approved yet.",
+  "etaMinutes": "Arriving in about {minutes} min",
+  "clientCancelled": "The client cancelled the job.",
+  "@etaMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  }
 }

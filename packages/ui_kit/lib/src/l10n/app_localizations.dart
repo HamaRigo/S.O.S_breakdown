@@ -746,6 +746,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your account is not approved yet.'**
   String get errorNotApproved;
+
+  /// No description provided for @etaMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Arriving in about {minutes} min'**
+  String etaMinutes(String minutes);
+
+  /// No description provided for @clientCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The client cancelled the job.'**
+  String get clientCancelled;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

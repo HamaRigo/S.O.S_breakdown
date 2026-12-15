@@ -171,7 +171,8 @@ Put this transition table in `packages/domain` (Dart) **and** `backend/src/durab
 - Server → client messages: `{"t":"status","s":"on_the_way","at":...}`, `{"t":"pos","lat":..,"lng":..,"h":..,"v":..,"ts":..}`, `{"t":"eta","sec":..}`, `{"t":"sos",...}`.
 - The provider sends location by HTTP `POST /v1/providers/me/location` (a batch is allowed). While the provider is on a job, the server forwards positions to that job's room.
 - The server recalculates the ETA every 45 s (Routes API), not on every location update.
-- Push notifications (FCM HTTP v1, sent from the Worker) carry status changes for when the app is in the background.
+- Only the client and the assigned provider may connect. The token goes in the `Authorization` header, never the URL. Every new connection is sent the current state, so clients just reconnect. The server closes the socket when the job is over or the provider is removed.
+- Push notifications (FCM HTTP v1, sent from the Worker) carry status changes for when the app is in the background. They are sent in the user's `lang` and hold no names, plates or places. Every message has `data.type`: `job_offer` (`jobId`, `expiresAt` in ms; data only on Android), `offer_closed` (`jobId`) or `job_status` (`jobId`, `status`).
 
 ---
 
@@ -338,8 +339,8 @@ POST /admin/providers/:id/approval     {approved}
 - [x] Tests: two providers accepting at the same moment → exactly one wins; one provider accepting two jobs at once → gets exactly one; timeout → next provider; SOS → top 3 at once; parked provider with heartbeats still gets offers; offer and timeout timers fire (the ETA timer arrives with M3)
 
 ### M3: Realtime & notifications
-- [ ] WebSocket hibernation rooms, position forwarding, ETA every 45 s
-- [ ] FCM HTTP v1 from the Worker (data messages for offers, notifications for status changes)
+- [x] WebSocket hibernation rooms, position forwarding, ETA every 45 s. *ETA is tested against a fake; it needs `GOOGLE_ROUTES_API_KEY`, and without one the client shows the straight-line distance.*
+- [x] FCM HTTP v1 from the Worker (data messages for offers, notifications for status changes). *Tested against a fake and never sent to a real phone: it needs `FCM_SERVICE_ACCOUNT_JSON`, and the apps do not yet register or receive (needs Firebase, M4/M5).*
 
 ### M4: Client app
 - [ ] Home map, service/issue picker, car picker, confirm, searching, live tracking, pay (cash), rate, history. *Pickers, request, searching and status tracking work by polling. No map, payment confirmation, rating or history. A tow destination is optional free text until there is a map to pick it on.*

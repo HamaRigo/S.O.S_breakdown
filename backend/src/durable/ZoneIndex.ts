@@ -59,13 +59,16 @@ export class ZoneIndex extends DurableObject<AppEnv> {
     this.sql.exec('update providers set online = 0 where id = ?', id);
   }
 
-  /** A location post or heartbeat. Returns false if the provider has to go online again. */
-  seen(id: string, at: Point): boolean {
+  /**
+   * A location post or heartbeat. `online` false means the provider has to go online
+   * again; `jobId` is the job this position belongs to, if any.
+   */
+  seen(id: string, at: Point): { online: boolean; jobId: string | null } {
     this.expire();
     this.sql.exec(
       'update providers set lat = ?, lng = ?, seen_at = ? where id = ? and (online = 1 or job_id is not null)',
       at.lat, at.lng, Date.now(), id);
-    return this.sql.exec('select 1 from providers where id = ? and online = 1', id).toArray().length > 0;
+    return { online: this.isOnline(id), jobId: this.jobOf(id) };
   }
 
   isOnline(id: string): boolean {

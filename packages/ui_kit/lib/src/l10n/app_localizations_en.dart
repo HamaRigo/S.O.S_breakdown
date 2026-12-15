@@ -347,4 +347,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorNotApproved => 'Your account is not approved yet.';
+
+  @override
+  String etaMinutes(String minutes) {
+    return 'Arriving in about $minutes min';
+  }
+
+  @override
+  String get clientCancelled => 'The client cancelled the job.';
 }

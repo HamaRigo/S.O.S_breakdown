@@ -89,6 +89,15 @@ providers.post('/me/online', async (c) => {
 providers.post('/me/location', requireRole('provider'), async (c) => {
   const batch: unknown = await c.req.json().catch(() => null);
   if (!Array.isArray(batch) || batch.length === 0 || batch.length > 100) invalid('body');
-  const online = await zoneIndex(c.env).seen(c.var.user.id, point(batch.at(-1)));
+  const last = batch.at(-1);
+  const at = point(last);
+  const { online, jobId } = await zoneIndex(c.env).seen(c.var.user.id, at);
+  if (jobId) {
+    const { h, v, ts } = last as Record<string, unknown>;
+    const number = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
+    await c.env.JOB_ROOM.getByName(jobId).position(c.var.user.id, {
+      ...at, h: number(h), v: number(v), ts: number(ts) ?? Date.now(),
+    });
+  }
   return c.json({ online });
 });
