@@ -101,7 +101,6 @@
   "startService": "بدء الخدمة",
   "vehicleLoaded": "تم تحميل المركبة",
   "completeJob": "إنهاء الطلب",
-  "cashCollected": "المبلغ المحصل نقداً",
   "statusNavigating": "في الطريق",
   "urgentBadge": "عاجل",
   "errorTooFar": "لم تصل إلى موقع العميل بعد.",
@@ -111,5 +110,19 @@
   "errorOnJob": "أنهِ طلبك الحالي أولاً.",
   "errorNotApproved": "لم تتم الموافقة على حسابك بعد.",
   "etaMinutes": "الوصول خلال {minutes} دقيقة تقريباً",
-  "clientCancelled": "ألغى العميل الطلب."
+  "clientCancelled": "ألغى العميل الطلب.",
+  "finalPrice": "السعر النهائي",
+  "collectCash": "حصّل {amount} نقداً",
+  "confirmCash": "تم استلام المبلغ",
+  "paymentConfirmed": "تم تأكيد الدفع",
+  "rateProvider": "قيّم مزود الخدمة",
+  "rateClient": "قيّم العميل",
+  "commentOptional": "تعليق (اختياري)",
+  "sendRating": "إرسال التقييم",
+  "thanksRating": "شكراً على تقييمك",
+  "skip": "تخطي",
+  "history": "السجل",
+  "noHistory": "لا توجد طلبات سابقة",
+  "loadMore": "تحميل المزيد",
+  "starsOfFive": "{count} من 5 نجوم"
 }

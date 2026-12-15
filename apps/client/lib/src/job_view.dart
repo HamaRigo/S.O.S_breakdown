@@ -118,16 +118,7 @@ class _JobViewState extends ConsumerState<JobView> {
       JobStatus.noProviderFound,
     }.contains(status);
     final searching = status == JobStatus.searching || status == JobStatus.offered;
-    final title = switch (status) {
-      JobStatus.searching || JobStatus.offered || JobStatus.cancelledByProvider => l.searchingTitle,
-      JobStatus.onTheWay => l.onTheWayTitle,
-      JobStatus.arrived => l.arrivedTitle,
-      JobStatus.inService => l.inServiceTitle,
-      JobStatus.inTransit => l.inTransitTitle,
-      JobStatus.completed => l.completedTitle,
-      JobStatus.cancelledByClient => l.cancelledTitle,
-      JobStatus.noProviderFound => l.noProviderTitle,
-    };
+    final title = statusTitle(l, status);
     final steps = switch (status) {
       JobStatus.onTheWay => 2,
       JobStatus.arrived || JobStatus.inService || JobStatus.inTransit || JobStatus.completed => 3,
@@ -161,6 +152,20 @@ class _JobViewState extends ConsumerState<JobView> {
         if (status == JobStatus.completed && job.finalPrice != null) ...[
           const SizedBox(height: 12),
           Text(l.payCash(money(job.finalPrice!)), style: text.titleLarge),
+          if (job.paid) Text(l.paymentConfirmed),
+        ],
+        if (status == JobStatus.completed) ...[
+          const SizedBox(height: 16),
+          if (job.myStars == null)
+            RatingForm(
+              title: l.rateProvider,
+              onSend: (stars, comment) async {
+                await ref.read(apiProvider).rate(job.id, stars, comment: comment);
+                await _refresh();
+              },
+            )
+          else
+            Text(l.thanksRating),
         ],
         const SizedBox(height: 16),
         if (provider != null && !over) ...[
@@ -175,6 +180,8 @@ class _JobViewState extends ConsumerState<JobView> {
                     children: [
                       Text(provider.name ?? provider.phone, style: text.titleMedium),
                       if (provider.truckPlate != null) Text(provider.truckPlate!),
+                      if (provider.rating case final rating?)
+                        Text('★ ${rating.toStringAsFixed(1)}'),
                     ],
                   ),
                 ),

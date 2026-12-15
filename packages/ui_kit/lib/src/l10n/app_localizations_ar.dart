@@ -322,9 +322,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completeJob => 'إنهاء الطلب';
 
   @override
-  String get cashCollected => 'المبلغ المحصل نقداً';
-
-  @override
   String get statusNavigating => 'في الطريق';
 
   @override
@@ -355,4 +352,50 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clientCancelled => 'ألغى العميل الطلب.';
+
+  @override
+  String get finalPrice => 'السعر النهائي';
+
+  @override
+  String collectCash(String amount) {
+    return 'حصّل $amount نقداً';
+  }
+
+  @override
+  String get confirmCash => 'تم استلام المبلغ';
+
+  @override
+  String get paymentConfirmed => 'تم تأكيد الدفع';
+
+  @override
+  String get rateProvider => 'قيّم مزود الخدمة';
+
+  @override
+  String get rateClient => 'قيّم العميل';
+
+  @override
+  String get commentOptional => 'تعليق (اختياري)';
+
+  @override
+  String get sendRating => 'إرسال التقييم';
+
+  @override
+  String get thanksRating => 'شكراً على تقييمك';
+
+  @override
+  String get skip => 'تخطي';
+
+  @override
+  String get history => 'السجل';
+
+  @override
+  String get noHistory => 'لا توجد طلبات سابقة';
+
+  @override
+  String get loadMore => 'تحميل المزيد';
+
+  @override
+  String starsOfFive(String count) {
+    return '$count من 5 نجوم';
+  }
 }

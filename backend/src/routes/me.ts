@@ -160,3 +160,17 @@ me.delete('/devices/:id', async (c) => {
   await c.var.sql`delete from devices where id = ${id} and user_id = ${c.var.user.id}`;
   return c.body(null, 204);
 });
+
+/** The client's past and present jobs, newest first. */
+me.get('/jobs', async (c) => {
+  const p = page(c);
+  const { sql, user } = c.var;
+  const rows = await sql`
+    select j.id, j.service, j.status, j.final_price as "finalPrice", j.created_at as "createdAt",
+      r.stars as "myStars"
+    from jobs j left join ratings r on r.job_id = j.id and r.from_user = ${user.id}
+    where j.client_id = ${user.id}
+    order by j.created_at desc, j.id
+    limit ${p.limit + 1} offset ${p.offset}`;
+  return c.json(paged(rows, p));
+});

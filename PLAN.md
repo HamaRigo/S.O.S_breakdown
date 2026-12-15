@@ -15,7 +15,8 @@ Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.m
 | M0 Foundation | Code done. Hosted database and R2 still missing |
 | M1 Login and profiles | Mostly done |
 | M2 Dispatch | Built and tested locally |
-| M4, M5 App screens | Main screens built, working while the app is open |
+| M4 Client app | Done except the map |
+| M5 Provider app | Main screens work while the app is open |
 | M3 Realtime and push | Built and tested locally; push never sent to a real phone |
 | M6, M7 | Not started |
 
@@ -108,14 +109,15 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 ### M4: Client app
 - [x] Service picker, car picker, request, searching, status tracking, call and cancel (Stitch design style)
 - [ ] 🔒 Home map and live tracking (needs the Maps key; a placeholder stands in)
-- [ ] 🟢 History, cash confirmation and rating
+- [x] History, cash confirmation (by the provider) and rating from both sides
+- [ ] 🔒 Currency symbol on amounts (decide the launch country)
 - [ ] 🔒 Choose the tow destination on the map (now optional text)
 
 ### M5: Provider app
 - [ ] 🔒 Going online with background tracking (test on real phones)
 - [ ] 🔒 Job popup with push and sound (needs Firebase); the in-app offer screen is built
 - [x] Online switch, offer with countdown, direction window and job steps (app must stay open)
-- [ ] 🟢 Earnings
+- [ ] 🟢 Earnings and the provider's job history
 - [x] Tell the provider when the client cancels
 
 ### M6: SOS and ops dashboard
@@ -141,7 +143,7 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 
 Tell the coding agent one of these:
 
-- `continue M4 from PLAN.md`
+- `start M6 from PLAN.md`
 - `R2 is enabled, add document upload`
 - `the database is ready, deploy the backend`
 

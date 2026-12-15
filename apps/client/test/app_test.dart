@@ -27,6 +27,8 @@ class FakeServer {
   final cars = <Map<String, Object?>>[];
   Map<String, Object?>? request;
   String status = 'searching';
+  bool paid = false;
+  int? stars;
 
   /// The live connection, as the app sees it.
   final socket = StreamController<Object?>.broadcast();
@@ -64,10 +66,30 @@ class FakeServer {
             'sos': false,
             'pickup': {'lat': 25.0, 'lng': 51.0},
             'finalPrice': status == 'completed' ? 15000 : null,
+            'paid': paid,
+            'myStars': stars,
           },
           'other': accepted
               ? {'name': 'Elena', 'phone': '+97412345678', 'truckPlate': 'KRS-214'}
               : null,
+        });
+      case 'POST /v1/jobs/abcd1234/rating':
+        stars = (jsonDecode(r.body) as Map<String, Object?>)['stars']! as int;
+        return reply({'stars': stars});
+      case 'GET /v1/me/jobs':
+        final first = r.url.queryParameters['offset'] == '0';
+        return reply({
+          'items': [
+            {
+              'id': first ? 'abcd1234' : 'older',
+              'service': first ? 'battery' : 'tow',
+              'status': first ? 'completed' : 'cancelled_by_client',
+              'createdAt': '2026-12-10T08:00:00.000Z',
+              'finalPrice': first ? 15000 : null,
+              'myStars': stars,
+            },
+          ],
+          'nextOffset': first ? 1 : null,
         });
       case 'POST /v1/jobs/abcd1234/actions':
         status = 'cancelled_by_client';
@@ -170,6 +192,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Pay in cash: 150.00'), findsOneWidget);
+
+    server.paid = true;
+    await poll(tester);
+    expect(find.text('Payment confirmed'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('4 of 5 stars'));
+    await tester.tap(find.byTooltip('4 of 5 stars'));
+    await tester.pump();
+    await tapText(tester, 'Send rating');
+    await tester.pump();
+    await poll(tester);
+    expect(server.stars, 4);
+    expect(find.text('Thanks for your rating'), findsOneWidget);
   });
 
   testWidgets('the SOS button offers to call emergency services', (tester) async {
@@ -183,5 +218,32 @@ void main() {
     await tester.tap(find.text('Call 999'));
 
     expect(opened, [Uri.parse('tel:999')]);
+  });
+
+  testWidgets('shows history a page at a time and rates a past job', (tester) async {
+    final server = FakeServer();
+    await tester.pumpWidget(app(server, MemoryTokens('t')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('Job completed · 150.00'), findsNothing);
+    expect(find.textContaining('150.00'), findsOneWidget);
+
+    await tester.tap(find.text('Load more'));
+    await tester.pumpAndSettle();
+    expect(find.text('Towing'), findsOneWidget);
+    expect(find.text('Load more'), findsNothing);
+
+    await tester.tap(find.text('Battery jump'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('5 of 5 stars'));
+    await tester.pump();
+    await tester.tap(find.text('Send rating'));
+    await tester.pumpAndSettle();
+    expect(server.stars, 5);
+    expect(find.text('History'), findsOneWidget);
   });
 }

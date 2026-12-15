@@ -150,7 +150,7 @@ class _PriceDialogState extends State<_PriceDialog> {
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         textDirection: TextDirection.ltr,
-        decoration: InputDecoration(labelText: l.cashCollected),
+        decoration: InputDecoration(labelText: l.finalPrice),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),

@@ -293,9 +293,9 @@ GET  /v1/catalog               services, issues, prices (cached from KV CONFIG)
 POST /v1/jobs                  create request → {job}
 GET  /v1/jobs/:id              job snapshot
 GET  /v1/jobs/current          the client's open job id (polled until push exists)
-GET  /v1/providers/me/current  the provider's job or open offer, and whether online (polled until push exists)
+GET  /v1/providers/me/current  the provider's job, open offer or unpaid job from the last day, and whether online (polled until push exists)
 POST /v1/jobs/:id/actions      {action: accept|decline|arrived|start|loaded|complete|cancel, ...}
-POST /v1/jobs/:id/payment      assigned provider confirms cash received {amount}
+POST /v1/jobs/:id/payment      assigned provider confirms cash received {amount}, once, after completion
 POST /v1/jobs/:id/rating       {stars, comment?}  (client or assigned provider)
 POST /v1/me/devices            {app, platform, fcmToken}  (on login and token refresh)
 DELETE /v1/me/devices/:id      on logout
@@ -343,7 +343,7 @@ POST /admin/providers/:id/approval     {approved}
 - [x] FCM HTTP v1 from the Worker (data messages for offers, notifications for status changes). *Tested against a fake and never sent to a real phone: it needs `FCM_SERVICE_ACCOUNT_JSON`, and the apps do not yet register or receive (needs Firebase, M4/M5).*
 
 ### M4: Client app
-- [ ] Home map, service/issue picker, car picker, confirm, searching, live tracking, pay (cash), rate, history. *Pickers, request, searching and status tracking work by polling. No map, payment confirmation, rating or history. A tow destination is optional free text until there is a map to pick it on.*
+- [ ] Home map, service/issue picker, car picker, confirm, searching, live tracking, pay (cash), rate, history. *Everything except the map is built: pickers, request, searching, status tracking, cash (confirmed by the provider), rating from both apps, and history. A tow destination is optional free text until there is a map to pick it on.*
 - [ ] Arabic + English, RTL. *Done for the screens that exist.*
 
 ### M5: Provider app

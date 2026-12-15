@@ -129,7 +129,6 @@
   "startService": "Start service",
   "vehicleLoaded": "Vehicle loaded",
   "completeJob": "Complete job",
-  "cashCollected": "Cash amount collected",
   "statusNavigating": "Navigating",
   "urgentBadge": "Urgent",
   "errorTooFar": "You are not at the pickup point yet.",
@@ -143,6 +142,34 @@
   "@etaMinutes": {
     "placeholders": {
       "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "finalPrice": "Final price",
+  "collectCash": "Collect {amount} in cash",
+  "@collectCash": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmCash": "Cash received",
+  "paymentConfirmed": "Payment confirmed",
+  "rateProvider": "Rate your provider",
+  "rateClient": "Rate the client",
+  "commentOptional": "Comment (optional)",
+  "sendRating": "Send rating",
+  "thanksRating": "Thanks for your rating",
+  "skip": "Skip",
+  "history": "History",
+  "noHistory": "No past jobs yet",
+  "loadMore": "Load more",
+  "starsOfFive": "{count} of 5 stars",
+  "@starsOfFive": {
+    "placeholders": {
+      "count": {
         "type": "String"
       }
     }

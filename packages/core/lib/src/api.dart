@@ -93,6 +93,24 @@ class BreakdownApi {
     body: {'action': action.name, 'finalPrice': ?finalPrice},
   );
 
+  Future<void> confirmCash(String jobId, int amount) =>
+      client.send('POST', '/v1/jobs/$jobId/payment', body: {'amount': amount});
+
+  Future<void> rate(String jobId, int stars, {String? comment}) =>
+      client.send('POST', '/v1/jobs/$jobId/rating', body: {'stars': stars, 'comment': ?comment});
+
+  /// One page of the client's jobs, newest first.
+  Future<({List<JobSummary> items, int? nextOffset})> jobHistory({int offset = 0}) async {
+    final json = await client.send('GET', '/v1/me/jobs?offset=$offset');
+    return (
+      items: (json['items']! as List<Object?>)
+          .cast<Map<String, Object?>>()
+          .map(JobSummary.fromJson)
+          .toList(),
+      nextOffset: json['nextOffset'] as int?,
+    );
+  }
+
   Future<ProviderState> providerState() async =>
       ProviderState.fromJson(await client.send('GET', '/v1/providers/me/current'));
 

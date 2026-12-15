@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import type { Job } from '../durable/JobRoom';
 import { ACTIONS, type JobActor } from '../durable/transitions';
 import type { AppContext } from '../env';
@@ -97,7 +97,9 @@ jobs.get('/:id', async (c) => {
   const [details] = await sql`
     select j.issues, j.notes, j.pickup_note as "pickupNote", j.travel_direction as "travelDirection",
       st_y(j.dropoff::geometry) as "dropoffLat", st_x(j.dropoff::geometry) as "dropoffLng",
-      json_build_object('make', v.make, 'model', v.model, 'colour', v.colour, 'plate', v.plate) as vehicle
+      json_build_object('make', v.make, 'model', v.model, 'colour', v.colour, 'plate', v.plate) as vehicle,
+      exists (select 1 from payments where job_id = j.id) as paid,
+      (select stars from ratings where job_id = j.id and from_user = ${user.id}) as "myStars"
     from jobs j left join vehicles v on v.id = j.vehicle_id where j.id = ${id}`;
 
   // Names and phone numbers are shared only once a provider has accepted.
@@ -105,7 +107,7 @@ jobs.get('/:id', async (c) => {
   const otherId = isClient ? view.providerId : user.id === view.providerId ? view.clientId : null;
   const [other] = otherId
     ? await sql`
-        select u.name, u.phone, p.truck_plate as "truckPlate", p.rating
+        select u.name, u.phone, p.truck_plate as "truckPlate", p.rating::float as rating
         from users u left join providers p on p.user_id = u.id where u.id = ${otherId}`
     : [];
 
@@ -145,4 +147,79 @@ jobs.post('/:id/actions', async (c) => {
   const result = await c.env.JOB_ROOM.getByName(id).act(user.id, actor, action, { finalPrice, reason });
   if (!result.ok) return c.json({ error: result.error }, STATUS_FOR[result.error] ?? 409);
   return c.json({ job: publicJob(result.job) });
+});
+
+/**
+ * The job, if it is finished and this user was on it. A provider must still be approved
+ * to write anything (golden rule 3).
+ */
+async function finishedJob(c: Context<AppContext>, id: string) {
+  const { sql, user } = c.var;
+  const view = await c.env.JOB_ROOM.getByName(id).view(user.id);
+  if (!view || (user.id !== view.clientId && user.id !== view.providerId)) {
+    return { error: c.json({ error: 'NOT_FOUND' }, 404) };
+  }
+  if (view.status !== 'completed') return { error: c.json({ error: 'NOT_COMPLETED' }, 409) };
+  const isProvider = user.id === view.providerId;
+  if (isProvider) {
+    const [p] = await sql`select 1 from providers where user_id = ${user.id} and verified`;
+    if (!p) return { error: c.json({ error: 'FORBIDDEN' }, 403) };
+  }
+  return { job: view, isProvider };
+}
+
+/** The assigned provider confirms the cash they were handed. */
+jobs.post('/:id/payment', async (c) => {
+  const id = uuid(c.req.param('id'));
+  const { amount } = await body(c);
+  if (!Number.isInteger(amount) || (amount as number) < 0 || (amount as number) > 2_000_000_000) {
+    invalid('amount');
+  }
+  const found = await finishedJob(c, id);
+  if (found.error) return found.error;
+  if (!found.isProvider) return c.json({ error: 'FORBIDDEN' }, 403);
+
+  const { sql, user } = c.var;
+  await sql`
+    insert into payments (job_id, amount, method, confirmed_by, confirmed_at)
+    values (${id}, ${amount as number}, 'cash', ${user.id}, now())
+    on conflict (job_id) do nothing`;
+  // Repeating a confirmation is fine. Changing the amount is for ops.
+  const [saved] = await sql<{ amount: number }[]>`select amount from payments where job_id = ${id}`;
+  return saved!.amount === amount
+    ? c.json({ paid: true, amount })
+    : c.json({ error: 'ALREADY_PAID' }, 409);
+});
+
+/** Each side rates the other once. */
+jobs.post('/:id/rating', async (c) => {
+  const id = uuid(c.req.param('id'));
+  const input = await body(c);
+  const stars = input.stars as number;
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) invalid('stars');
+  const comment = optionalText(input.comment, 'comment', 500);
+  const found = await finishedJob(c, id);
+  if (found.error) return found.error;
+
+  const { sql, user } = c.var;
+  const to = found.isProvider ? found.job.clientId : found.job.providerId!;
+  const kept = await sql.begin(async (tx) => {
+    // One rating at a time per provider, so the average never misses one.
+    if (!found.isProvider) await tx`select 1 from providers where user_id = ${to} for update`;
+    await tx`
+      insert into ratings (job_id, from_user, to_user, stars, comment)
+      values (${id}, ${user.id}, ${to}, ${stars}, ${comment})
+      on conflict (job_id, from_user) do nothing`;
+    if (!found.isProvider) {
+      await tx`
+        update providers set rating = (
+          select round(avg(r.stars), 2) from ratings r join jobs j on j.id = r.job_id
+          where r.to_user = ${to} and j.provider_id = ${to})
+        where user_id = ${to}`;
+    }
+    const [row] = await tx<{ stars: number }[]>`
+      select stars from ratings where job_id = ${id} and from_user = ${user.id}`;
+    return row!.stars;
+  });
+  return kept === stars ? c.json({ stars }) : c.json({ error: 'ALREADY_RATED' }, 409);
 });

@@ -4,6 +4,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 import 'cars_screen.dart';
 import 'contacts_screen.dart';
+import 'history_screen.dart';
 import 'job_view.dart';
 import 'request_view.dart';
 
@@ -40,6 +41,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           PopupMenuButton<VoidCallback>(
             onSelected: (run) => run(),
             itemBuilder: (_) => [
+              PopupMenuItem(value: () => open(const HistoryScreen()), child: Text(l.history)),
               PopupMenuItem(value: () => open(const CarsScreen()), child: Text(l.myCars)),
               PopupMenuItem(
                 value: () => open(const ContactsScreen()),

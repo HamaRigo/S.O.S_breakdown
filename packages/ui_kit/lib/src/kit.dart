@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device.dart';
 import 'l10n/app_localizations.dart';
+import 'widgets.dart';
 
 String serviceName(AppLocalizations l, String id) => switch (id) {
   'tow' => l.serviceTow,
@@ -14,6 +16,17 @@ String serviceName(AppLocalizations l, String id) => switch (id) {
   'lockout' => l.serviceLockout,
   'mechanic' => l.serviceMechanic,
   _ => id,
+};
+
+String statusTitle(AppLocalizations l, JobStatus status) => switch (status) {
+  JobStatus.searching || JobStatus.offered || JobStatus.cancelledByProvider => l.searchingTitle,
+  JobStatus.onTheWay => l.onTheWayTitle,
+  JobStatus.arrived => l.arrivedTitle,
+  JobStatus.inService => l.inServiceTitle,
+  JobStatus.inTransit => l.inTransitTitle,
+  JobStatus.completed => l.completedTitle,
+  JobStatus.cancelledByClient => l.cancelledTitle,
+  JobStatus.noProviderFound => l.noProviderTitle,
 };
 
 IconData serviceIcon(String id) => switch (id) {
@@ -304,4 +317,66 @@ class _PollerState extends State<Poller> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Five stars and an optional comment.
+class RatingForm extends StatefulWidget {
+  const RatingForm({super.key, required this.title, required this.onSend});
+
+  final String title;
+  final Future<void> Function(int stars, String? comment) onSend;
+
+  @override
+  State<RatingForm> createState() => _RatingFormState();
+}
+
+class _RatingFormState extends State<RatingForm> {
+  final _comment = TextEditingController();
+  int _stars = 0;
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(
+                tooltip: l.starsOfFive('$i'),
+                isSelected: i <= _stars,
+                iconSize: 32,
+                icon: const Icon(Icons.star_border),
+                selectedIcon: const Icon(Icons.star),
+                onPressed: () => setState(() => _stars = i),
+              ),
+          ],
+        ),
+        if (_stars > 0) ...[
+          TextField(
+            controller: _comment,
+            maxLength: 500,
+            decoration: InputDecoration(labelText: l.commentOptional, counterText: ''),
+          ),
+          const SizedBox(height: 8),
+          BusyButton(
+            label: l.sendRating,
+            onPressed: () => tryAction(context, () {
+              final comment = _comment.text.trim();
+              return widget.onSend(_stars, comment.isEmpty ? null : comment);
+            }),
+          ),
+        ],
+      ],
+    );
+  }
 }

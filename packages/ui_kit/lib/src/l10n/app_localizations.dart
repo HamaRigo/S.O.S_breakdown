@@ -693,12 +693,6 @@ abstract class AppLocalizations {
   /// **'Complete job'**
   String get completeJob;
 
-  /// No description provided for @cashCollected.
-  ///
-  /// In en, this message translates to:
-  /// **'Cash amount collected'**
-  String get cashCollected;
-
   /// No description provided for @statusNavigating.
   ///
   /// In en, this message translates to:
@@ -758,6 +752,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The client cancelled the job.'**
   String get clientCancelled;
+
+  /// No description provided for @finalPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Final price'**
+  String get finalPrice;
+
+  /// No description provided for @collectCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect {amount} in cash'**
+  String collectCash(String amount);
+
+  /// No description provided for @confirmCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash received'**
+  String get confirmCash;
+
+  /// No description provided for @paymentConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment confirmed'**
+  String get paymentConfirmed;
+
+  /// No description provided for @rateProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate your provider'**
+  String get rateProvider;
+
+  /// No description provided for @rateClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the client'**
+  String get rateClient;
+
+  /// No description provided for @commentOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment (optional)'**
+  String get commentOptional;
+
+  /// No description provided for @sendRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Send rating'**
+  String get sendRating;
+
+  /// No description provided for @thanksRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your rating'**
+  String get thanksRating;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @history.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get history;
+
+  /// No description provided for @noHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No past jobs yet'**
+  String get noHistory;
+
+  /// No description provided for @loadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMore;
+
+  /// No description provided for @starsOfFive.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 5 stars'**
+  String starsOfFive(String count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

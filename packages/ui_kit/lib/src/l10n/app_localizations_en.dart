@@ -322,9 +322,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completeJob => 'Complete job';
 
   @override
-  String get cashCollected => 'Cash amount collected';
-
-  @override
   String get statusNavigating => 'Navigating';
 
   @override
@@ -355,4 +352,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clientCancelled => 'The client cancelled the job.';
+
+  @override
+  String get finalPrice => 'Final price';
+
+  @override
+  String collectCash(String amount) {
+    return 'Collect $amount in cash';
+  }
+
+  @override
+  String get confirmCash => 'Cash received';
+
+  @override
+  String get paymentConfirmed => 'Payment confirmed';
+
+  @override
+  String get rateProvider => 'Rate your provider';
+
+  @override
+  String get rateClient => 'Rate the client';
+
+  @override
+  String get commentOptional => 'Comment (optional)';
+
+  @override
+  String get sendRating => 'Send rating';
+
+  @override
+  String get thanksRating => 'Thanks for your rating';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get history => 'History';
+
+  @override
+  String get noHistory => 'No past jobs yet';
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String starsOfFive(String count) {
+    return '$count of 5 stars';
+  }
 }

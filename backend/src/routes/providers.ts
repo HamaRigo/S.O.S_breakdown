@@ -17,17 +17,25 @@ providers.get('/me', async (c) => {
   return c.json({ provider: row ?? null });
 });
 
-/** The job in hand, or else an offer still open. Polled until push messages arrive (M3). */
+/**
+ * What the provider app should show: the job in hand, else an open offer, else a job from
+ * the last day whose cash is not confirmed. Polled until the app receives push.
+ */
 providers.get('/me/current', async (c) => {
   const { sql, user } = c.var;
   const [row] = await sql<{ id: string }[]>`
-    select id from jobs where provider_id = ${user.id}
-      and status in ('on_the_way', 'arrived', 'in_service', 'in_transit')
-    union all
-    select j.id from job_offers o join jobs j on j.id = o.job_id
-    where o.provider_id = ${user.id} and o.response is null and j.status = 'offered'
-      and o.sent_at > now() - interval '20 seconds'
-    limit 1`;
+    select id from (
+      select id, 1 as priority from jobs where provider_id = ${user.id}
+        and status in ('on_the_way', 'arrived', 'in_service', 'in_transit')
+      union all
+      select j.id, 2 from job_offers o join jobs j on j.id = o.job_id
+      where o.provider_id = ${user.id} and o.response is null and j.status = 'offered'
+        and o.sent_at > now() - interval '20 seconds'
+      union all
+      select id, 3 from jobs j where provider_id = ${user.id} and status = 'completed'
+        and completed_at > now() - interval '1 day'
+        and not exists (select 1 from payments where job_id = j.id)
+    ) as found order by priority limit 1`;
   return c.json({ jobId: row?.id ?? null, online: await zoneIndex(c.env).isOnline(user.id) });
 });
 

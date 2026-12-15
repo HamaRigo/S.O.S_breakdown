@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'active_job_view.dart';
+import 'finished_view.dart';
 import 'offer_view.dart';
 
 /// For an approved provider: go online, receive offers, work the job.
@@ -23,6 +24,9 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
 
   bool _online = false;
   Job? _job;
+
+  /// A paid job whose client the provider has not rated or skipped yet.
+  Job? _toRate;
   Position2? _at;
   DateTime? _sent;
 
@@ -36,6 +40,7 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
         job == null &&
         previous != null &&
         previous.status != JobStatus.offered &&
+        previous.status != JobStatus.completed &&
         (await api.job(previous.id)).status == JobStatus.cancelledByClient;
     if (!mounted) return;
     // Another refresh may have reported it while this one was waiting.
@@ -52,7 +57,13 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
 
   /// The heartbeat that keeps this provider eligible (AGENTS.md §9).
   Future<void> _report({bool now = false}) async {
-    final every = _job == null || _job!.status == JobStatus.offered ? _waiting : _onJob;
+    final watched = const {
+      JobStatus.onTheWay,
+      JobStatus.arrived,
+      JobStatus.inService,
+      JobStatus.inTransit,
+    }.contains(_job?.status);
+    final every = watched ? _onJob : _waiting;
     if (!now && _sent != null && DateTime.now().difference(_sent!) < every) return;
     final at = await ref.read(locationProvider)();
     await ref.read(apiProvider).sendLocation(at.lat, at.lng);
@@ -86,12 +97,31 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
     await tryAction(context, _refresh);
   }
 
+  Future<void> _confirmCash() async {
+    final job = _job!;
+    await tryAction(context, () async {
+      await ref.read(apiProvider).confirmCash(job.id, job.finalPrice ?? 0);
+      if (mounted) setState(() => _toRate = job);
+      await _refresh();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final job = _job;
     final Widget body;
-    if (job == null) {
+    final toRate = _toRate;
+    if (job == null && toRate != null) {
+      body = RateClientView(
+        job: toRate,
+        onSend: (stars, comment) async {
+          await ref.read(apiProvider).rate(toRate.id, stars, comment: comment);
+          if (mounted) setState(() => _toRate = null);
+        },
+        onSkip: () => setState(() => _toRate = null),
+      );
+    } else if (job == null) {
       body = MapAndSheet(
         icon: Icons.local_shipping,
         children: [
@@ -110,6 +140,8 @@ class _WorkScreenState extends ConsumerState<WorkScreen> {
       );
     } else if (job.status == JobStatus.offered) {
       body = OfferView(key: ValueKey(job.id), job: job, from: _at, onAction: _act);
+    } else if (job.status == JobStatus.completed) {
+      body = CashView(job: job, onConfirm: _confirmCash);
     } else {
       body = ActiveJobView(job: job, onAction: _act);
     }

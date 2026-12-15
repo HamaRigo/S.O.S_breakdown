@@ -27,6 +27,8 @@ class FakeServer {
   String? status;
   final actions = <Map<String, Object?>>[];
   var positions = 0;
+  bool paid = false;
+  final ratings = <Object?>[];
 
   static const _next = {
     'accept': 'on_the_way',
@@ -37,7 +39,8 @@ class FakeServer {
 
   Future<http.Response> handle(http.Request r) async {
     http.Response reply(Object body) => http.Response(jsonEncode(body), 200);
-    final open = status != null && status != 'completed' && status != 'cancelled_by_client';
+    final open =
+        status != null && status != 'cancelled_by_client' && !(status == 'completed' && paid);
     switch ('${r.method} ${r.url.path}') {
       case 'GET /v1/me':
         return reply({
@@ -63,6 +66,8 @@ class FakeServer {
             'status': status,
             'service': 'battery',
             'sos': true,
+            'finalPrice': status == 'completed' ? 15000 : null,
+            'paid': paid,
             'pickup': {'lat': 25.01, 'lng': 51.0},
             'offerExpiresAt': status == 'offered'
                 ? DateTime.now().add(const Duration(seconds: 20)).millisecondsSinceEpoch
@@ -71,6 +76,12 @@ class FakeServer {
           },
           'other': status == 'offered' ? null : {'name': 'Jordan', 'phone': '+97412345678'},
         });
+      case 'POST /v1/jobs/abcd1234/payment':
+        paid = (jsonDecode(r.body) as Map<String, Object?>)['amount'] == 15000;
+        return reply({'paid': paid});
+      case 'POST /v1/jobs/abcd1234/rating':
+        ratings.add(jsonDecode(r.body));
+        return reply({});
       case 'POST /v1/jobs/abcd1234/actions':
         final body = jsonDecode(r.body) as Map<String, Object?>;
         actions.add(body);
@@ -170,6 +181,20 @@ void main() {
     await poll(tester);
 
     expect(server.actions.last, {'action': 'complete', 'finalPrice': 15000});
+    expect(find.text('Collect 150.00 in cash'), findsOneWidget);
+
+    await tapText(tester, 'Cash received');
+    await poll(tester);
+    expect(server.paid, isTrue);
+    expect(find.text('Rate the client'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('5 of 5 stars'));
+    await tester.pump();
+    await tapText(tester, 'Send rating');
+    await poll(tester);
+    expect(server.ratings, [
+      {'stars': 5},
+    ]);
     expect(find.text('Waiting for jobs'), findsOneWidget);
   });
 

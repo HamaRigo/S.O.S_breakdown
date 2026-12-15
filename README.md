@@ -31,12 +31,12 @@ An on-demand roadside assistance platform, similar to a ride-hailing app but for
 
 | Area | Built | Still to do |
 |---|---|---|
-| Client app | Login, cars, contacts, requests, job status, Arabic and English | Map, live tracking, history, rating, SOS alerts |
-| Provider app | Login, sign-up, going online, offers, job steps | Documents, background tracking, push, earnings, SOS alerts |
+| Client app | Login, cars, contacts, requests, live job status, rating, history, Arabic and English | Map, SOS alerts |
+| Provider app | Login, sign-up, going online, offers, job steps, cash confirmation, rating | Documents, background tracking, push, earnings, SOS alerts |
 | `domain` package | Job statuses and transition rules | Pricing, validation |
 | `core` package | API client, login, models, live connection | |
 | `ui_kit` package | Theme, translations, login, shared job widgets | Map widgets |
-| Backend | Login, profile, vehicles, contacts, device tokens, provider approval, jobs and dispatch, live updates, push sending | SOS |
+| Backend | Login, profile, vehicles, contacts, device tokens, provider approval, jobs and dispatch, live updates, push sending, payments, ratings, history | SOS |
 | Database | Migrations | Hosted Postgres and Hyperdrive |
 | SMS | Printed to the log in development | Choose a provider |
 | File storage | Nothing | R2 must be enabled first |

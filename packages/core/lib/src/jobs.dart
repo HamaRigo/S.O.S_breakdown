@@ -35,11 +35,14 @@ class JobRequest {
 
 /// The other person on a job, shared once a provider has accepted.
 class Counterpart {
-  const Counterpart({required this.phone, this.name, this.truckPlate});
+  const Counterpart({required this.phone, this.name, this.truckPlate, this.rating});
 
   final String phone;
   final String? name;
   final String? truckPlate;
+
+  /// The provider's average stars, once anyone has rated them.
+  final double? rating;
 }
 
 /// A job as this user is allowed to see it.
@@ -57,6 +60,8 @@ class Job {
     this.notes,
     this.vehicle,
     this.other,
+    this.paid = false,
+    this.myStars,
   });
 
   factory Job.fromJson(Map<String, Object?> json) {
@@ -66,6 +71,8 @@ class Job {
     final other = json['other'] as Map<String, Object?>?;
     final expires = job['offerExpiresAt'] as num?;
     return Job(
+      paid: job['paid'] == true,
+      myStars: job['myStars'] as int?,
       id: job['id']! as String,
       status: JobStatus.fromWireName(job['status']! as String),
       service: job['service']! as String,
@@ -89,6 +96,7 @@ class Job {
               phone: other['phone']! as String,
               name: other['name'] as String?,
               truckPlate: other['truckPlate'] as String?,
+              rating: (other['rating'] as num?)?.toDouble(),
             ),
     );
   }
@@ -108,10 +116,44 @@ class Job {
   final String? vehicle;
   final Counterpart? other;
 
+  /// The provider has confirmed the cash.
+  final bool paid;
+
+  /// The rating this user gave, if any.
+  final int? myStars;
+
   bool get isTow => service == 'tow';
 
   /// Short form for the screen header.
   String get number => id.length > 4 ? id.substring(0, 4).toUpperCase() : id;
+}
+
+/// One line of the client's history.
+class JobSummary {
+  const JobSummary({
+    required this.id,
+    required this.service,
+    required this.status,
+    required this.createdAt,
+    this.finalPrice,
+    this.myStars,
+  });
+
+  factory JobSummary.fromJson(Map<String, Object?> json) => JobSummary(
+    id: json['id']! as String,
+    service: json['service']! as String,
+    status: JobStatus.fromWireName(json['status']! as String),
+    createdAt: DateTime.parse(json['createdAt']! as String).toLocal(),
+    finalPrice: json['finalPrice'] as int?,
+    myStars: json['myStars'] as int?,
+  );
+
+  final String id;
+  final String service;
+  final JobStatus status;
+  final DateTime createdAt;
+  final int? finalPrice;
+  final int? myStars;
 }
 
 /// What the provider app should be showing.
