@@ -17,6 +17,20 @@ providers.get('/me', async (c) => {
   return c.json({ provider: row ?? null });
 });
 
+/** The job in hand, or else an offer still open. Polled until push messages arrive (M3). */
+providers.get('/me/current', async (c) => {
+  const { sql, user } = c.var;
+  const [row] = await sql<{ id: string }[]>`
+    select id from jobs where provider_id = ${user.id}
+      and status in ('on_the_way', 'arrived', 'in_service', 'in_transit')
+    union all
+    select j.id from job_offers o join jobs j on j.id = o.job_id
+    where o.provider_id = ${user.id} and o.response is null and j.status = 'offered'
+      and o.sent_at > now() - interval '20 seconds'
+    limit 1`;
+  return c.json({ jobId: row?.id ?? null, online: await zoneIndex(c.env).isOnline(user.id) });
+});
+
 /** Applies to be a provider, or changes the application. Changes need approval again. */
 providers.put('/me', async (c) => {
   const input = await body(c);

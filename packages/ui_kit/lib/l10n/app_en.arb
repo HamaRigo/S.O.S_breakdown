@@ -32,8 +32,6 @@
   "pendingBody": "Our team is checking your details.",
   "checkAgain": "Check again",
   "editDetails": "Edit details",
-  "approvedTitle": "You are approved",
-  "approvedBody": "Going online is not available yet.",
   "serviceTow": "Towing",
   "serviceBattery": "Battery jump",
   "serviceFlatTyre": "Flat tyre",
@@ -50,5 +48,94 @@
   "errorTooManyRequests": "Please wait before asking for another code.",
   "errorTooManyContacts": "You can save up to 5 contacts.",
   "errorInUse": "This car is part of a past job and cannot be deleted.",
-  "errorGeneric": "Something went wrong. Try again."
+  "errorGeneric": "Something went wrong. Try again.",
+  "sos": "SOS",
+  "sosTitle": "Need emergency help?",
+  "sosBody": "SOS alerts to our team are not available yet. Call emergency services now if anyone is in danger.",
+  "sosDisclaimer": "This app does not replace police or ambulance services.",
+  "callEmergency": "Call {number}",
+  "@callEmergency": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "close": "Close",
+  "mapSoon": "Map coming soon",
+  "whereHelp": "Where do you need help?",
+  "usingLocation": "We use your current location",
+  "landmarkHint": "Landmark or direction, e.g. after Exit 12, heading north",
+  "selectService": "Select issue",
+  "towDestination": "Where should it be towed?",
+  "needsFlatbed": "Needs a flatbed (electric or all-wheel drive)",
+  "urgent": "Accident or unsafe spot",
+  "urgentHint": "Offers your job to several providers at once",
+  "requestHelp": "Request roadside help",
+  "addCarFirst": "Add a car to continue",
+  "searchingTitle": "Finding the nearest provider",
+  "onTheWayTitle": "Help is on the way",
+  "arrivedTitle": "Your provider has arrived",
+  "inServiceTitle": "Work in progress",
+  "inTransitTitle": "Heading to the drop-off",
+  "completedTitle": "Job completed",
+  "cancelledTitle": "Job cancelled",
+  "noProviderTitle": "No provider found",
+  "noProviderBody": "Nobody could take the job. Please try again.",
+  "stepAccepted": "Accepted",
+  "stepOnTheWay": "En route",
+  "stepArrived": "Arrived",
+  "call": "Call",
+  "cancelJob": "Cancel job",
+  "cancelConfirm": "Cancel this job?",
+  "keepJob": "Keep job",
+  "done": "Done",
+  "payCash": "Pay in cash: {amount}",
+  "@payCash": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "jobNumber": "Job #{id}",
+  "@jobNumber": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "online": "Online",
+  "offline": "Offline",
+  "goOnline": "Go online",
+  "goOffline": "Go offline",
+  "waitingForJobs": "Waiting for jobs",
+  "keepOpen": "Keep the app open. Job alerts in the background are not available yet.",
+  "incomingOffer": "Incoming job offer",
+  "distanceAway": "{km} km away (straight line)",
+  "@distanceAway": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "accept": "Accept job",
+  "decline": "Decline",
+  "navigate": "Navigate",
+  "markArrived": "Mark arrived",
+  "startService": "Start service",
+  "vehicleLoaded": "Vehicle loaded",
+  "completeJob": "Complete job",
+  "cashCollected": "Cash amount collected",
+  "statusNavigating": "Navigating",
+  "urgentBadge": "Urgent",
+  "errorTooFar": "You are not at the pickup point yet.",
+  "errorJobTaken": "This job is no longer available.",
+  "errorJobOpen": "You already have an open job.",
+  "errorLocation": "Turn on location and allow access to continue.",
+  "errorOnJob": "Finish your current job first.",
+  "errorNotApproved": "Your account is not approved yet."
 }

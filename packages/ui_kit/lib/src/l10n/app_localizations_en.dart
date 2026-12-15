@@ -106,12 +106,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editDetails => 'Edit details';
 
   @override
-  String get approvedTitle => 'You are approved';
-
-  @override
-  String get approvedBody => 'Going online is not available yet.';
-
-  @override
   String get serviceTow => 'Towing';
 
   @override
@@ -161,4 +155,196 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get sos => 'SOS';
+
+  @override
+  String get sosTitle => 'Need emergency help?';
+
+  @override
+  String get sosBody =>
+      'SOS alerts to our team are not available yet. Call emergency services now if anyone is in danger.';
+
+  @override
+  String get sosDisclaimer => 'This app does not replace police or ambulance services.';
+
+  @override
+  String callEmergency(String number) {
+    return 'Call $number';
+  }
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get mapSoon => 'Map coming soon';
+
+  @override
+  String get whereHelp => 'Where do you need help?';
+
+  @override
+  String get usingLocation => 'We use your current location';
+
+  @override
+  String get landmarkHint => 'Landmark or direction, e.g. after Exit 12, heading north';
+
+  @override
+  String get selectService => 'Select issue';
+
+  @override
+  String get towDestination => 'Where should it be towed?';
+
+  @override
+  String get needsFlatbed => 'Needs a flatbed (electric or all-wheel drive)';
+
+  @override
+  String get urgent => 'Accident or unsafe spot';
+
+  @override
+  String get urgentHint => 'Offers your job to several providers at once';
+
+  @override
+  String get requestHelp => 'Request roadside help';
+
+  @override
+  String get addCarFirst => 'Add a car to continue';
+
+  @override
+  String get searchingTitle => 'Finding the nearest provider';
+
+  @override
+  String get onTheWayTitle => 'Help is on the way';
+
+  @override
+  String get arrivedTitle => 'Your provider has arrived';
+
+  @override
+  String get inServiceTitle => 'Work in progress';
+
+  @override
+  String get inTransitTitle => 'Heading to the drop-off';
+
+  @override
+  String get completedTitle => 'Job completed';
+
+  @override
+  String get cancelledTitle => 'Job cancelled';
+
+  @override
+  String get noProviderTitle => 'No provider found';
+
+  @override
+  String get noProviderBody => 'Nobody could take the job. Please try again.';
+
+  @override
+  String get stepAccepted => 'Accepted';
+
+  @override
+  String get stepOnTheWay => 'En route';
+
+  @override
+  String get stepArrived => 'Arrived';
+
+  @override
+  String get call => 'Call';
+
+  @override
+  String get cancelJob => 'Cancel job';
+
+  @override
+  String get cancelConfirm => 'Cancel this job?';
+
+  @override
+  String get keepJob => 'Keep job';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String payCash(String amount) {
+    return 'Pay in cash: $amount';
+  }
+
+  @override
+  String jobNumber(String id) {
+    return 'Job #$id';
+  }
+
+  @override
+  String get online => 'Online';
+
+  @override
+  String get offline => 'Offline';
+
+  @override
+  String get goOnline => 'Go online';
+
+  @override
+  String get goOffline => 'Go offline';
+
+  @override
+  String get waitingForJobs => 'Waiting for jobs';
+
+  @override
+  String get keepOpen => 'Keep the app open. Job alerts in the background are not available yet.';
+
+  @override
+  String get incomingOffer => 'Incoming job offer';
+
+  @override
+  String distanceAway(String km) {
+    return '$km km away (straight line)';
+  }
+
+  @override
+  String get accept => 'Accept job';
+
+  @override
+  String get decline => 'Decline';
+
+  @override
+  String get navigate => 'Navigate';
+
+  @override
+  String get markArrived => 'Mark arrived';
+
+  @override
+  String get startService => 'Start service';
+
+  @override
+  String get vehicleLoaded => 'Vehicle loaded';
+
+  @override
+  String get completeJob => 'Complete job';
+
+  @override
+  String get cashCollected => 'Cash amount collected';
+
+  @override
+  String get statusNavigating => 'Navigating';
+
+  @override
+  String get urgentBadge => 'Urgent';
+
+  @override
+  String get errorTooFar => 'You are not at the pickup point yet.';
+
+  @override
+  String get errorJobTaken => 'This job is no longer available.';
+
+  @override
+  String get errorJobOpen => 'You already have an open job.';
+
+  @override
+  String get errorLocation => 'Turn on location and allow access to continue.';
+
+  @override
+  String get errorOnJob => 'Finish your current job first.';
+
+  @override
+  String get errorNotApproved => 'Your account is not approved yet.';
 }

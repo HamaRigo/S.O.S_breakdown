@@ -1,4 +1,7 @@
+import 'package:domain/domain.dart';
+
 import 'api_client.dart';
+import 'jobs.dart';
 import 'models.dart';
 
 /// Typed calls to the backend.
@@ -60,6 +63,43 @@ class BreakdownApi {
 
   Future<void> deleteEmergencyContact(String id) =>
       client.send('DELETE', '/v1/me/emergency-contacts/$id');
+
+  /// Returns the new job's id.
+  Future<String> createJob(JobRequest request) async {
+    final json = await client.send('POST', '/v1/jobs', body: request.toJson());
+    return (json['job']! as Map<String, Object?>)['id']! as String;
+  }
+
+  Future<String?> currentJobId() async =>
+      (await client.send('GET', '/v1/jobs/current'))['jobId'] as String?;
+
+  Future<Job> job(String id) async => Job.fromJson(await client.send('GET', '/v1/jobs/$id'));
+
+  Future<void> act(String jobId, JobAction action, {int? finalPrice}) => client.send(
+    'POST',
+    '/v1/jobs/$jobId/actions',
+    body: {'action': action.name, 'finalPrice': ?finalPrice},
+  );
+
+  Future<ProviderState> providerState() async =>
+      ProviderState.fromJson(await client.send('GET', '/v1/providers/me/current'));
+
+  Future<void> goOnline(double lat, double lng) => client.send(
+    'POST',
+    '/v1/providers/me/online',
+    body: {'online': true, 'lat': lat, 'lng': lng},
+  );
+
+  Future<void> goOffline() =>
+      client.send('POST', '/v1/providers/me/online', body: {'online': false});
+
+  Future<void> sendLocation(double lat, double lng) => client.send(
+    'POST',
+    '/v1/providers/me/location',
+    body: [
+      {'lat': lat, 'lng': lng, 'ts': DateTime.now().millisecondsSinceEpoch},
+    ],
+  );
 
   Future<ProviderProfile?> providerProfile() async {
     final json = await client.send('GET', '/v1/providers/me');

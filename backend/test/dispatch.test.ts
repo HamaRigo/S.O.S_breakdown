@@ -231,6 +231,20 @@ describe('a job from start to finish', () => {
     expect((await call('GET', `/v1/jobs/${job.id}`, job.client)).json.other.truckPlate).toBe('1');
   });
 
+  it('tells each app which job to show', async () => {
+    const d = await driver(100);
+    const current = () => call('GET', '/v1/providers/me/current', d);
+    expect((await current()).json).toEqual({ jobId: null, online: true });
+    const job = await newJob();
+    expect((await current()).json.jobId).toBe(job.id);
+    expect((await call('GET', '/v1/jobs/current', job.client)).json.jobId).toBe(job.id);
+    await act(d, job.id, 'accept');
+    expect((await current()).json.jobId).toBe(job.id);
+    await act(job.client, job.id, 'cancel');
+    expect((await current()).json.jobId).toBeNull();
+    expect((await call('GET', '/v1/jobs/current', job.client)).json.jobId).toBeNull();
+  });
+
   it('allows a client one open job at a time', async () => {
     const job = await newJob();
     expect((await request(job.client)).json.error).toBe('JOB_ALREADY_OPEN');

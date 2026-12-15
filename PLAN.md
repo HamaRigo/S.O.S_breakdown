@@ -15,7 +15,8 @@ Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.m
 | M0 Foundation | Code done. Hosted database and R2 still missing |
 | M1 Login and profiles | Mostly done |
 | M2 Dispatch | Built and tested locally |
-| M3–M7 | Not started. **M3 is next** |
+| M4, M5 App screens | Main screens built, working while the app is open |
+| M3, M6, M7 | Not started. **M3 is next** |
 
 ---
 
@@ -101,17 +102,20 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 - [ ] 🔒 Push messages (needs Firebase)
 
 ### M4: Client app
-- [ ] 🔒 Home map and live tracking (needs the Maps key)
-- [ ] 🟢 Service and issue picker, car picker, confirm, searching, history
-- [ ] 🟢 Cash payment and rating
+- [x] Service picker, car picker, request, searching, status tracking, call and cancel (Stitch design style)
+- [ ] 🔒 Home map and live tracking (needs the Maps key; a placeholder stands in)
+- [ ] 🟢 History, cash confirmation and rating
+- [ ] 🔒 Choose the tow destination on the map (now optional text)
 
 ### M5: Provider app
 - [ ] 🔒 Going online with background tracking (test on real phones)
-- [ ] 🔒 Job popup (needs Firebase)
-- [ ] 🟢 Direction window, job steps, earnings
+- [ ] 🔒 Job popup with push and sound (needs Firebase); the in-app offer screen is built
+- [x] Online switch, offer with countdown, direction window and job steps (app must stay open)
+- [ ] 🟢 Earnings
+- [ ] 🟢 Tell the provider when the client cancels (now the job just disappears)
 
 ### M6: SOS and ops dashboard
-- [ ] 🟢 SOS button, logging, live-location page, offline SMS fallback
+- [ ] 🟢 SOS logging (the button exists and only offers to call emergency services), live-location page, offline SMS fallback
 - [ ] 🔒 Contact texts (needs an SMS provider)
 - [ ] 🟢 Dashboard: live map, jobs, approvals, prices, commission
 - [ ] 🟢 Charge commission when a job completes; suspending a provider must also remove them from `ZoneIndex`

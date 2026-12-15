@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
+import 'theme.dart';
 
 /// Root widget shared by both apps: theme, languages and right-to-left support.
 class BreakdownApp extends StatelessWidget {
@@ -24,7 +25,8 @@ class BreakdownApp extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(colorSchemeSeed: const Color(0xFFD32F2F)),
+      theme: kerbsideTheme(Brightness.light),
+      darkTheme: kerbsideTheme(Brightness.dark),
       home: home,
     );
   }

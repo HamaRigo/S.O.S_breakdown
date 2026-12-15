@@ -19,8 +19,13 @@ dependencies:
   flutter_riverpod: ^3.5.0
   # Keeps the login token in the Keychain / Keystore instead of plain files.
   flutter_secure_storage: ^11.2.0
+  # Position while the app is open. Allowed in both apps (AGENTS.md §9).
+  geolocator: ^14.2.0
   intl: any
   material_ui: ^1.14.0
+  # One-tap calling (§8) and opening Google Maps for navigation (§9). First-party
+  # Flutter plugin; there is no built-in way to do either.
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

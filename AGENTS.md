@@ -291,6 +291,8 @@ POST /v1/auth/otp/verify       {phone, code} → {token, user}
 GET  /v1/catalog               services, issues, prices (cached from KV CONFIG)
 POST /v1/jobs                  create request → {job}
 GET  /v1/jobs/:id              job snapshot
+GET  /v1/jobs/current          the client's open job id (polled until push exists)
+GET  /v1/providers/me/current  the provider's job or open offer, and whether online (polled until push exists)
 POST /v1/jobs/:id/actions      {action: accept|decline|arrived|start|loaded|complete|cancel, ...}
 POST /v1/jobs/:id/payment      assigned provider confirms cash received {amount}
 POST /v1/jobs/:id/rating       {stars, comment?}  (client or assigned provider)
@@ -340,11 +342,11 @@ POST /admin/providers/:id/approval     {approved}
 - [ ] FCM HTTP v1 from the Worker (data messages for offers, notifications for status changes)
 
 ### M4: Client app
-- [ ] Home map, service/issue picker, car picker, confirm, searching, live tracking, pay (cash), rate, history
-- [ ] Arabic + English, RTL
+- [ ] Home map, service/issue picker, car picker, confirm, searching, live tracking, pay (cash), rate, history. *Pickers, request, searching and status tracking work by polling. No map, payment confirmation, rating or history. A tow destination is optional free text until there is a map to pick it on.*
+- [ ] Arabic + English, RTL. *Done for the screens that exist.*
 
 ### M5: Provider app
-- [ ] Onboarding, online toggle + foreground service, job popup (Android + iOS rules), direction window, job steps, earnings (basic)
+- [ ] Onboarding, online toggle + foreground service, job popup (Android + iOS rules), direction window, job steps, earnings (basic). *Onboarding, online toggle, offer screen, direction window and job steps work only while the app is open. No foreground service, push popup, map or earnings.*
 
 ### M6: SOS + ops dashboard
 - [ ] SOS endpoint, contact SMS, live-location page, offline SMS fallback, banners in both apps

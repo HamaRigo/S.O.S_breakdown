@@ -68,6 +68,11 @@ export class ZoneIndex extends DurableObject<AppEnv> {
     return this.sql.exec('select 1 from providers where id = ? and online = 1', id).toArray().length > 0;
   }
 
+  isOnline(id: string): boolean {
+    this.expire();
+    return this.sql.exec('select 1 from providers where id = ? and online = 1', id).toArray().length > 0;
+  }
+
   position(id: string): Position | null {
     const [row] = this.sql.exec<{ lat: number; lng: number; seen_at: number }>(
       'select lat, lng, seen_at from providers where id = ? and lat is not null', id).toArray();

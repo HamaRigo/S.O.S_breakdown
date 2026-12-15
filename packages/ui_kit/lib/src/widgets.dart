@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'device.dart';
 import 'l10n/app_localizations.dart';
 
 String errorText(AppLocalizations l, Object error) => switch (error) {
@@ -11,6 +12,12 @@ String errorText(AppLocalizations l, Object error) => switch (error) {
   ApiException(code: 'TOO_MANY_REQUESTS') => l.errorTooManyRequests,
   ApiException(code: 'TOO_MANY_CONTACTS') => l.errorTooManyContacts,
   ApiException(code: 'IN_USE') => l.errorInUse,
+  ApiException(code: 'TOO_FAR' || 'NO_RECENT_LOCATION') => l.errorTooFar,
+  ApiException(code: 'JOB_TAKEN' || 'PROVIDER_UNAVAILABLE' || 'NOT_ALLOWED') => l.errorJobTaken,
+  ApiException(code: 'JOB_ALREADY_OPEN') => l.errorJobOpen,
+  ApiException(code: 'ON_A_JOB') => l.errorOnJob,
+  ApiException(code: 'NOT_APPROVED') => l.errorNotApproved,
+  LocationUnavailable() => l.errorLocation,
   _ => l.errorGeneric,
 };
 

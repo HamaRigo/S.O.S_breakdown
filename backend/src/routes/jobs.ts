@@ -23,7 +23,8 @@ jobs.post('/', async (c) => {
   const service = oneOf(input.service, SERVICES, 'service');
   const vehicleId = uuid(typeof input.vehicleId === 'string' ? input.vehicleId : undefined);
   const pickup = point(input.pickup, 'pickup');
-  const dropoff = service === 'tow' ? point(input.dropoff, 'dropoff') : null;
+  // Optional until the apps have a map to pick it on; the destination goes in the notes.
+  const dropoff = input.dropoff === undefined ? null : point(input.dropoff, 'dropoff');
   const issues = input.issues ?? [];
   if (!Array.isArray(issues) || issues.length > 10) invalid('issues');
   const issueList = issues.map((i) => text(i, 'issues', 40));
@@ -70,6 +71,14 @@ function publicJob(job: Job) {
   const { id, status, service, sos, pickup, providerId, finalPrice, at } = job;
   return { id, status, service, sos, pickup, providerId, finalPrice, at };
 }
+
+/** The client's open job. The app polls this until push messages arrive (M3). */
+jobs.get('/current', async (c) => {
+  const [row] = await c.var.sql<{ id: string }[]>`
+    select id from jobs where client_id = ${c.var.user.id}
+      and status in ('searching', 'offered', 'on_the_way', 'arrived', 'in_service', 'in_transit')`;
+  return c.json({ jobId: row?.id ?? null });
+});
 
 jobs.get('/:id', async (c) => {
   const id = uuid(c.req.param('id'));

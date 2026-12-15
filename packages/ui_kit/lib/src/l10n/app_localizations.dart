@@ -279,18 +279,6 @@ abstract class AppLocalizations {
   /// **'Edit details'**
   String get editDetails;
 
-  /// No description provided for @approvedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'You are approved'**
-  String get approvedTitle;
-
-  /// No description provided for @approvedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Going online is not available yet.'**
-  String get approvedBody;
-
   /// No description provided for @serviceTow.
   ///
   /// In en, this message translates to:
@@ -392,6 +380,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Try again.'**
   String get errorGeneric;
+
+  /// No description provided for @sos.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS'**
+  String get sos;
+
+  /// No description provided for @sosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Need emergency help?'**
+  String get sosTitle;
+
+  /// No description provided for @sosBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS alerts to our team are not available yet. Call emergency services now if anyone is in danger.'**
+  String get sosBody;
+
+  /// No description provided for @sosDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This app does not replace police or ambulance services.'**
+  String get sosDisclaimer;
+
+  /// No description provided for @callEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}'**
+  String callEmergency(String number);
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @mapSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Map coming soon'**
+  String get mapSoon;
+
+  /// No description provided for @whereHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do you need help?'**
+  String get whereHelp;
+
+  /// No description provided for @usingLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'We use your current location'**
+  String get usingLocation;
+
+  /// No description provided for @landmarkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark or direction, e.g. after Exit 12, heading north'**
+  String get landmarkHint;
+
+  /// No description provided for @selectService.
+  ///
+  /// In en, this message translates to:
+  /// **'Select issue'**
+  String get selectService;
+
+  /// No description provided for @towDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should it be towed?'**
+  String get towDestination;
+
+  /// No description provided for @needsFlatbed.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a flatbed (electric or all-wheel drive)'**
+  String get needsFlatbed;
+
+  /// No description provided for @urgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accident or unsafe spot'**
+  String get urgent;
+
+  /// No description provided for @urgentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers your job to several providers at once'**
+  String get urgentHint;
+
+  /// No description provided for @requestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Request roadside help'**
+  String get requestHelp;
+
+  /// No description provided for @addCarFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a car to continue'**
+  String get addCarFirst;
+
+  /// No description provided for @searchingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the nearest provider'**
+  String get searchingTitle;
+
+  /// No description provided for @onTheWayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help is on the way'**
+  String get onTheWayTitle;
+
+  /// No description provided for @arrivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your provider has arrived'**
+  String get arrivedTitle;
+
+  /// No description provided for @inServiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Work in progress'**
+  String get inServiceTitle;
+
+  /// No description provided for @inTransitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading to the drop-off'**
+  String get inTransitTitle;
+
+  /// No description provided for @completedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job completed'**
+  String get completedTitle;
+
+  /// No description provided for @cancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job cancelled'**
+  String get cancelledTitle;
+
+  /// No description provided for @noProviderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No provider found'**
+  String get noProviderTitle;
+
+  /// No description provided for @noProviderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody could take the job. Please try again.'**
+  String get noProviderBody;
+
+  /// No description provided for @stepAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get stepAccepted;
+
+  /// No description provided for @stepOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'En route'**
+  String get stepOnTheWay;
+
+  /// No description provided for @stepArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get stepArrived;
+
+  /// No description provided for @call.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get call;
+
+  /// No description provided for @cancelJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel job'**
+  String get cancelJob;
+
+  /// No description provided for @cancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this job?'**
+  String get cancelConfirm;
+
+  /// No description provided for @keepJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep job'**
+  String get keepJob;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @payCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay in cash: {amount}'**
+  String payCash(String amount);
+
+  /// No description provided for @jobNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Job #{id}'**
+  String jobNumber(String id);
+
+  /// No description provided for @online.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get online;
+
+  /// No description provided for @offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offline;
+
+  /// No description provided for @goOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Go online'**
+  String get goOnline;
+
+  /// No description provided for @goOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Go offline'**
+  String get goOffline;
+
+  /// No description provided for @waitingForJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for jobs'**
+  String get waitingForJobs;
+
+  /// No description provided for @keepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app open. Job alerts in the background are not available yet.'**
+  String get keepOpen;
+
+  /// No description provided for @incomingOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming job offer'**
+  String get incomingOffer;
+
+  /// No description provided for @distanceAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km away (straight line)'**
+  String distanceAway(String km);
+
+  /// No description provided for @accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept job'**
+  String get accept;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// No description provided for @navigate.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate'**
+  String get navigate;
+
+  /// No description provided for @markArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark arrived'**
+  String get markArrived;
+
+  /// No description provided for @startService.
+  ///
+  /// In en, this message translates to:
+  /// **'Start service'**
+  String get startService;
+
+  /// No description provided for @vehicleLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle loaded'**
+  String get vehicleLoaded;
+
+  /// No description provided for @completeJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete job'**
+  String get completeJob;
+
+  /// No description provided for @cashCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash amount collected'**
+  String get cashCollected;
+
+  /// No description provided for @statusNavigating.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigating'**
+  String get statusNavigating;
+
+  /// No description provided for @urgentBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get urgentBadge;
+
+  /// No description provided for @errorTooFar.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not at the pickup point yet.'**
+  String get errorTooFar;
+
+  /// No description provided for @errorJobTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This job is no longer available.'**
+  String get errorJobTaken;
+
+  /// No description provided for @errorJobOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an open job.'**
+  String get errorJobOpen;
+
+  /// No description provided for @errorLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location and allow access to continue.'**
+  String get errorLocation;
+
+  /// No description provided for @errorOnJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your current job first.'**
+  String get errorOnJob;
+
+  /// No description provided for @errorNotApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is not approved yet.'**
+  String get errorNotApproved;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

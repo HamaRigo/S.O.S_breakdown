@@ -4,41 +4,70 @@ import 'package:ui_kit/ui_kit.dart';
 
 import 'cars_screen.dart';
 import 'contacts_screen.dart';
+import 'job_view.dart';
+import 'request_view.dart';
 
-/// A menu for now. The home map replaces it in M4.
-class HomeScreen extends ConsumerWidget {
+/// The job being shown, or null for the request screen.
+final activeJobProvider = FutureProvider.autoDispose<String?>((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(apiProvider).currentJobId();
+});
+
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  /// Kept after the job ends, so the client sees how it ended.
+  String? _jobId;
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    final current = ref.watch(activeJobProvider);
+    final jobId = _jobId ?? current.value;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.clientAppTitle),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(l.clientAppTitle)),
         actions: [
-          IconButton(
-            tooltip: l.signOut,
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+          const SosPill(),
+          PopupMenuButton<VoidCallback>(
+            onSelected: (run) => run(),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: () => open(const CarsScreen()), child: Text(l.myCars)),
+              PopupMenuItem(
+                value: () => open(const ContactsScreen()),
+                child: Text(l.emergencyContacts),
+              ),
+              PopupMenuItem(
+                value: () => ref.read(sessionProvider.notifier).signOut(),
+                child: Text(l.signOut),
+              ),
+            ],
           ),
         ],
       ),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.directions_car),
-            title: Text(l.myCars),
-            onTap: () => open(const CarsScreen()),
-          ),
-          ListTile(
-            leading: const Icon(Icons.contact_phone),
-            title: Text(l.emergencyContacts),
-            onTap: () => open(const ContactsScreen()),
-          ),
-        ],
-      ),
+      body: jobId != null
+          ? JobView(
+              key: ValueKey(jobId),
+              jobId: jobId,
+              onClosed: () {
+                setState(() => _jobId = null);
+                ref.invalidate(activeJobProvider);
+              },
+              onLoaded: () => _jobId = jobId,
+            )
+          : AsyncView(
+              value: current,
+              onRetry: () => ref.invalidate(activeJobProvider),
+              builder: (_) => RequestView(onRequested: (id) => setState(() => _jobId = id)),
+            ),
     );
   }
 }

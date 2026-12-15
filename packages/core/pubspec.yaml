@@ -8,6 +8,8 @@ environment:
   sdk: ^3.14.3
 
 dependencies:
+  domain:
+    path: ../domain
   # The one HTTP library for both apps (AGENTS.md §9). Small and first-party.
   http: ^1.7.0
 

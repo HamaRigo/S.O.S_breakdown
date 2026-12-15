@@ -20,35 +20,101 @@ class MemoryTokens implements TokenStore {
   Future<void> clear() async => token = null;
 }
 
+/// Just enough of the backend for the provider app.
+class FakeServer {
+  Map<String, Object?>? provider;
+  bool online = false;
+  String? status;
+  final actions = <Map<String, Object?>>[];
+  var positions = 0;
+
+  static const _next = {
+    'accept': 'on_the_way',
+    'arrived': 'arrived',
+    'start': 'in_service',
+    'complete': 'completed',
+  };
+
+  Future<http.Response> handle(http.Request r) async {
+    http.Response reply(Object body) => http.Response(jsonEncode(body), 200);
+    final open = status != null && status != 'completed';
+    switch ('${r.method} ${r.url.path}') {
+      case 'GET /v1/me':
+        return reply({
+          'user': {'id': 'u', 'phone': '+97455512345'},
+        });
+      case 'GET /v1/providers/me':
+        return reply({'provider': provider});
+      case 'PUT /v1/providers/me':
+        provider = {...jsonDecode(r.body) as Map<String, Object?>, 'verified': false};
+        return reply({'provider': provider});
+      case 'GET /v1/providers/me/current':
+        return reply({'online': online, 'jobId': open ? 'abcd1234' : null});
+      case 'POST /v1/providers/me/online':
+        online = (jsonDecode(r.body) as Map<String, Object?>)['online']! as bool;
+        return reply({'online': online});
+      case 'POST /v1/providers/me/location':
+        positions++;
+        return reply({'online': online});
+      case 'GET /v1/jobs/abcd1234':
+        return reply({
+          'job': {
+            'id': 'abcd1234',
+            'status': status,
+            'service': 'battery',
+            'sos': true,
+            'pickup': {'lat': 25.01, 'lng': 51.0},
+            'offerExpiresAt': status == 'offered'
+                ? DateTime.now().add(const Duration(seconds: 20)).millisecondsSinceEpoch
+                : null,
+            'vehicle': {'make': 'Toyota', 'model': 'Camry', 'colour': 'Silver'},
+          },
+          'other': status == 'offered' ? null : {'name': 'Jordan', 'phone': '+97412345678'},
+        });
+      case 'POST /v1/jobs/abcd1234/actions':
+        final body = jsonDecode(r.body) as Map<String, Object?>;
+        actions.add(body);
+        status = _next[body['action']];
+        return reply({'job': <String, Object?>{}});
+    }
+    return http.Response('{"error":"NOT_FOUND"}', 404);
+  }
+}
+
+Widget app(FakeServer server, List<Uri> opened) => ProviderScope(
+  retry: noRetry,
+  overrides: [
+    apiProvider.overrideWithValue(
+      BreakdownApi(
+        ApiClient(
+          baseUrl: Uri.parse('https://api.test'),
+          tokens: MemoryTokens(),
+          client: MockClient(server.handle),
+        ),
+      ),
+    ),
+    locationProvider.overrideWithValue(() async => (lat: 25.0, lng: 51.0)),
+    launcherProvider.overrideWithValue((uri) async => opened.add(uri)),
+  ],
+  child: const DriverApp(),
+);
+
+Future<void> poll(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 3));
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text));
+  await tester.tap(find.text(text));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
 void main() {
   testWidgets('signs up and then waits for approval', (tester) async {
-    Map<String, Object?>? provider;
-    final server = MockClient((request) async {
-      http.Response reply(Object body) => http.Response(jsonEncode(body), 200);
-      switch ('${request.method} ${request.url.path}') {
-        case 'GET /v1/me':
-          return reply({
-            'user': {'id': 'u', 'phone': '+97455512345'},
-          });
-        case 'GET /v1/providers/me':
-          return reply({'provider': provider});
-        case 'PUT /v1/providers/me':
-          provider = {...jsonDecode(request.body) as Map<String, Object?>, 'verified': false};
-          return reply({'provider': provider});
-      }
-      return http.Response('{"error":"NOT_FOUND"}', 404);
-    });
-    final api = BreakdownApi(
-      ApiClient(baseUrl: Uri.parse('https://api.test'), tokens: MemoryTokens(), client: server),
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        retry: noRetry,
-        overrides: [apiProvider.overrideWithValue(api)],
-        child: const DriverApp(),
-      ),
-    );
+    final server = FakeServer();
+    await tester.pumpWidget(app(server, []));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('name')), 'Sam Driver');
@@ -59,6 +125,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Waiting for approval'), findsOneWidget);
-    expect(provider!['services'], ['tow']);
+    expect(server.provider!['services'], ['tow']);
+  });
+
+  testWidgets('goes online, accepts a job and completes it', (tester) async {
+    final server = FakeServer()
+      ..provider = {
+        'services': ['battery'],
+        'truckType': 'flatbed',
+        'truckPlate': '1',
+        'verified': true,
+      };
+    final opened = <Uri>[];
+    await tester.pumpWidget(app(server, opened));
+    await tester.pump();
+    await poll(tester);
+
+    await tapText(tester, 'Go online');
+    expect(server.online, isTrue);
+    expect(find.text('Waiting for jobs'), findsOneWidget);
+
+    server.status = 'offered';
+    await poll(tester);
+    expect(find.text('Incoming job offer'), findsOneWidget);
+    expect(find.text('1.1 km away (straight line)'), findsOneWidget);
+    expect(find.text('Urgent'), findsOneWidget);
+
+    await tapText(tester, 'Accept job');
+    await poll(tester);
+    expect(find.text('Jordan'), findsOneWidget);
+    await tapText(tester, 'Navigate');
+    expect(opened.single.host, 'www.google.com');
+
+    final before = server.positions;
+    await tapText(tester, 'Mark arrived');
+    await poll(tester);
+    expect(server.positions, greaterThan(before), reason: 'sends a position before arriving');
+    await tapText(tester, 'Start service');
+    await poll(tester);
+    await tapText(tester, 'Complete job');
+    await tester.enterText(find.byKey(const Key('amount')), '150');
+    await tester.tap(find.text('Complete job').last);
+    await tester.pump();
+    await poll(tester);
+
+    expect(server.actions.last, {'action': 'complete', 'finalPrice': 15000});
+    expect(find.text('Waiting for jobs'), findsOneWidget);
   });
 }

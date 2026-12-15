@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 class MemoryTokens implements TokenStore {
+  MemoryTokens([this.token]);
   String? token;
 
   @override
@@ -20,40 +21,92 @@ class MemoryTokens implements TokenStore {
   Future<void> clear() async => token = null;
 }
 
-void main() {
-  testWidgets('logs in and adds a car', (tester) async {
-    final cars = <Map<String, Object?>>[];
-    final tokens = MemoryTokens();
-    final server = MockClient((request) async {
-      http.Response reply(Object body, [int status = 200]) =>
-          http.Response(jsonEncode(body), status);
-      switch ('${request.method} ${request.url.path}') {
-        case 'POST /v1/auth/otp/request':
-          return reply({'ok': true});
-        case 'POST /v1/auth/otp/verify':
-          return reply({
-            'token': 't',
-            'user': {'id': 'u', 'phone': '+97455512345'},
-          });
-        case 'GET /v1/me/vehicles':
-          return reply({'items': cars, 'nextOffset': null});
-        case 'POST /v1/me/vehicles':
-          cars.add({'id': '1', ...jsonDecode(request.body) as Map<String, Object?>});
-          return reply(cars.last, 201);
-      }
-      return reply({'error': 'NOT_FOUND'}, 404);
-    });
-    final api = BreakdownApi(
-      ApiClient(baseUrl: Uri.parse('https://api.test'), tokens: tokens, client: server),
-    );
+/// Just enough of the backend for the client app.
+class FakeServer {
+  final cars = <Map<String, Object?>>[];
+  Map<String, Object?>? request;
+  String status = 'searching';
 
-    await tester.pumpWidget(
-      ProviderScope(
-        retry: noRetry,
-        overrides: [apiProvider.overrideWithValue(api)],
-        child: const ClientApp(),
+  Future<http.Response> handle(http.Request r) async {
+    http.Response reply(Object body, [int code = 200]) => http.Response(jsonEncode(body), code);
+    switch ('${r.method} ${r.url.path}') {
+      case 'POST /v1/auth/otp/request':
+        return reply({'ok': true});
+      case 'POST /v1/auth/otp/verify':
+        return reply({'token': 't', 'user': _user});
+      case 'GET /v1/me':
+        return reply({'user': _user});
+      case 'GET /v1/me/vehicles':
+        return reply({'items': cars, 'nextOffset': null});
+      case 'POST /v1/me/vehicles':
+        cars.add({'id': 'car1', ...jsonDecode(r.body) as Map<String, Object?>});
+        return reply(cars.last, 201);
+      case 'GET /v1/jobs/current':
+        return reply({'jobId': null});
+      case 'POST /v1/jobs':
+        request = jsonDecode(r.body) as Map<String, Object?>;
+        return reply({
+          'job': {'id': 'abcd1234'},
+        }, 201);
+      case 'GET /v1/jobs/abcd1234':
+        final accepted = status != 'searching';
+        return reply({
+          'job': {
+            'id': 'abcd1234',
+            'status': status,
+            'service': 'battery',
+            'sos': false,
+            'pickup': {'lat': 25.0, 'lng': 51.0},
+            'finalPrice': status == 'completed' ? 15000 : null,
+          },
+          'other': accepted
+              ? {'name': 'Elena', 'phone': '+97412345678', 'truckPlate': 'KRS-214'}
+              : null,
+        });
+      case 'POST /v1/jobs/abcd1234/actions':
+        status = 'cancelled_by_client';
+        return reply({'job': <String, Object?>{}});
+    }
+    return reply({'error': 'NOT_FOUND'}, 404);
+  }
+
+  static const _user = {'id': 'u', 'phone': '+97455512345'};
+}
+
+Widget app(FakeServer server, MemoryTokens tokens, {List<Uri>? opened}) => ProviderScope(
+  retry: noRetry,
+  overrides: [
+    apiProvider.overrideWithValue(
+      BreakdownApi(
+        ApiClient(
+          baseUrl: Uri.parse('https://api.test'),
+          tokens: tokens,
+          client: MockClient(server.handle),
+        ),
       ),
-    );
+    ),
+    locationProvider.overrideWithValue(() async => (lat: 25.0, lng: 51.0)),
+    launcherProvider.overrideWithValue((uri) async => opened?.add(uri)),
+  ],
+  child: const ClientApp(),
+);
+
+/// A job on screen keeps polling and animating, so it never "settles".
+Future<void> poll(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 3));
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text));
+  await tester.tap(find.text(text));
+}
+
+void main() {
+  testWidgets('logs in, adds a car and requests help', (tester) async {
+    final server = FakeServer();
+    final tokens = MemoryTokens();
+    await tester.pumpWidget(app(server, tokens));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('phone')), '+974 5551 2345');
@@ -64,23 +117,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(tokens.token, 't');
 
-    await tester.tap(find.text('My cars'));
-    await tester.pumpAndSettle();
-    expect(find.text('No cars yet'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Add car'));
+    await tapText(tester, 'Add a car to continue');
     await tester.pumpAndSettle();
     for (final (key, value) in [
       ('make', 'Toyota'),
-      ('model', 'Hilux'),
-      ('colour', 'White'),
+      ('model', 'Camry'),
+      ('colour', 'Silver'),
       ('plate', '12345'),
     ]) {
       await tester.enterText(find.byKey(Key(key)), value);
     }
-    await tester.tap(find.text('Save'));
+    await tapText(tester, 'Save');
     await tester.pumpAndSettle();
 
-    expect(find.text('Toyota Hilux'), findsOneWidget);
+    await tapText(tester, 'Battery jump');
+    await tester.pump();
+    await tapText(tester, 'Request roadside help');
+    await tester.pump();
+    await poll(tester);
+
+    expect(server.request, containsPair('service', 'battery'));
+    expect(server.request, containsPair('vehicleId', 'car1'));
+    expect(find.text('Finding the nearest provider'), findsOneWidget);
+
+    server.status = 'on_the_way';
+    await poll(tester);
+    expect(find.text('Help is on the way'), findsOneWidget);
+    expect(find.text('KRS-214'), findsOneWidget);
+
+    server.status = 'completed';
+    await poll(tester);
+    expect(find.text('Pay in cash: 150.00'), findsOneWidget);
+  });
+
+  testWidgets('the SOS button offers to call emergency services', (tester) async {
+    final opened = <Uri>[];
+    await tester.pumpWidget(app(FakeServer(), MemoryTokens('t'), opened: opened));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('SOS'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not available yet'), findsOneWidget);
+    await tester.tap(find.text('Call 999'));
+
+    expect(opened, [Uri.parse('tel:999')]);
   });
 }

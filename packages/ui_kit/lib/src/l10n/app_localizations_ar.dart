@@ -106,12 +106,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editDetails => 'تعديل البيانات';
 
   @override
-  String get approvedTitle => 'تمت الموافقة عليك';
-
-  @override
-  String get approvedBody => 'الاتصال لاستقبال الطلبات غير متاح بعد.';
-
-  @override
   String get serviceTow => 'سحب المركبات';
 
   @override
@@ -161,4 +155,196 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorGeneric => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get sos => 'طوارئ';
+
+  @override
+  String get sosTitle => 'هل تحتاج إلى مساعدة طارئة؟';
+
+  @override
+  String get sosBody =>
+      'تنبيهات الطوارئ إلى فريقنا غير متاحة بعد. اتصل بخدمات الطوارئ الآن إذا كان أي شخص في خطر.';
+
+  @override
+  String get sosDisclaimer => 'هذا التطبيق لا يغني عن الشرطة أو الإسعاف.';
+
+  @override
+  String callEmergency(String number) {
+    return 'اتصل بالرقم $number';
+  }
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get mapSoon => 'الخريطة قريباً';
+
+  @override
+  String get whereHelp => 'أين تحتاج المساعدة؟';
+
+  @override
+  String get usingLocation => 'نستخدم موقعك الحالي';
+
+  @override
+  String get landmarkHint => 'علامة مميزة أو الاتجاه، مثل: بعد المخرج 12 باتجاه الشمال';
+
+  @override
+  String get selectService => 'اختر المشكلة';
+
+  @override
+  String get towDestination => 'إلى أين تريد سحب السيارة؟';
+
+  @override
+  String get needsFlatbed => 'تحتاج إلى سطحة (كهربائية أو دفع رباعي)';
+
+  @override
+  String get urgent => 'حادث أو مكان غير آمن';
+
+  @override
+  String get urgentHint => 'يعرض طلبك على عدة مزودين في وقت واحد';
+
+  @override
+  String get requestHelp => 'اطلب المساعدة على الطريق';
+
+  @override
+  String get addCarFirst => 'أضف سيارة للمتابعة';
+
+  @override
+  String get searchingTitle => 'نبحث عن أقرب مزود';
+
+  @override
+  String get onTheWayTitle => 'المساعدة في الطريق';
+
+  @override
+  String get arrivedTitle => 'وصل مزود الخدمة';
+
+  @override
+  String get inServiceTitle => 'العمل جارٍ';
+
+  @override
+  String get inTransitTitle => 'في الطريق إلى الوجهة';
+
+  @override
+  String get completedTitle => 'اكتمل الطلب';
+
+  @override
+  String get cancelledTitle => 'أُلغي الطلب';
+
+  @override
+  String get noProviderTitle => 'لم نجد مزوداً';
+
+  @override
+  String get noProviderBody => 'لم يتمكن أحد من قبول الطلب. حاول مرة أخرى.';
+
+  @override
+  String get stepAccepted => 'مقبول';
+
+  @override
+  String get stepOnTheWay => 'في الطريق';
+
+  @override
+  String get stepArrived => 'وصل';
+
+  @override
+  String get call => 'اتصال';
+
+  @override
+  String get cancelJob => 'إلغاء الطلب';
+
+  @override
+  String get cancelConfirm => 'هل تريد إلغاء الطلب؟';
+
+  @override
+  String get keepJob => 'الإبقاء على الطلب';
+
+  @override
+  String get done => 'تم';
+
+  @override
+  String payCash(String amount) {
+    return 'ادفع نقداً: $amount';
+  }
+
+  @override
+  String jobNumber(String id) {
+    return 'طلب رقم $id';
+  }
+
+  @override
+  String get online => 'متصل';
+
+  @override
+  String get offline => 'غير متصل';
+
+  @override
+  String get goOnline => 'ابدأ استقبال الطلبات';
+
+  @override
+  String get goOffline => 'إيقاف استقبال الطلبات';
+
+  @override
+  String get waitingForJobs => 'بانتظار الطلبات';
+
+  @override
+  String get keepOpen => 'أبقِ التطبيق مفتوحاً. تنبيهات الطلبات في الخلفية غير متاحة بعد.';
+
+  @override
+  String get incomingOffer => 'عرض طلب جديد';
+
+  @override
+  String distanceAway(String km) {
+    return 'يبعد $km كم (خط مستقيم)';
+  }
+
+  @override
+  String get accept => 'قبول الطلب';
+
+  @override
+  String get decline => 'رفض';
+
+  @override
+  String get navigate => 'الملاحة';
+
+  @override
+  String get markArrived => 'تأكيد الوصول';
+
+  @override
+  String get startService => 'بدء الخدمة';
+
+  @override
+  String get vehicleLoaded => 'تم تحميل المركبة';
+
+  @override
+  String get completeJob => 'إنهاء الطلب';
+
+  @override
+  String get cashCollected => 'المبلغ المحصل نقداً';
+
+  @override
+  String get statusNavigating => 'في الطريق';
+
+  @override
+  String get urgentBadge => 'عاجل';
+
+  @override
+  String get errorTooFar => 'لم تصل إلى موقع العميل بعد.';
+
+  @override
+  String get errorJobTaken => 'هذا الطلب لم يعد متاحاً.';
+
+  @override
+  String get errorJobOpen => 'لديك طلب مفتوح بالفعل.';
+
+  @override
+  String get errorLocation => 'فعّل الموقع واسمح بالوصول للمتابعة.';
+
+  @override
+  String get errorOnJob => 'أنهِ طلبك الحالي أولاً.';
+
+  @override
+  String get errorNotApproved => 'لم تتم الموافقة على حسابك بعد.';
 }
