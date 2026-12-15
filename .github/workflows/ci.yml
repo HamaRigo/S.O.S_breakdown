@@ -49,10 +49,12 @@ jobs:
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm test
       - run: pnpm db:migrate
         env:
           DATABASE_URL: postgres://postgres:ci@127.0.0.1:5432/postgres
+      - run: pnpm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:ci@127.0.0.1:5432/postgres
 
   size:
     runs-on: ubuntu-latest

@@ -1,0 +1,23 @@
+/** Bindings and secrets that `wrangler types` cannot see. */
+export interface AppEnv extends Env {
+  /** Set by `wrangler secret put`, or `.dev.vars` locally. */
+  JWT_SECRET: string;
+  /** Local development and tests. Production uses the HYPERDRIVE binding. */
+  DATABASE_URL?: string;
+  HYPERDRIVE?: { connectionString: string };
+  /** "true" prints login codes to the log instead of sending an SMS. Never set in production. */
+  SMS_DEV_LOG?: string;
+}
+
+export type User = {
+  id: string;
+  phone: string;
+  name: string | null;
+  lang: string;
+  roles: string[];
+};
+
+export type AppContext = {
+  Bindings: AppEnv;
+  Variables: { sql: import('postgres').Sql; user: User };
+};

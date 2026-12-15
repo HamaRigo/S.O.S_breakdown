@@ -2,10 +2,11 @@
 
 An on-demand roadside assistance platform, similar to a ride-hailing app but for car breakdowns. A client asks for help, the nearest available provider accepts, and both follow the job live until it's done. SOS is available on every job screen.
 
-> **Status: early foundation (milestone M0).** The apps only show a title screen and the API only answers `/health`. The diagrams below describe the **design** being built, not features that work today.
+> **Status: login and profiles (milestone M1).** Both apps have phone login. Clients can save cars and emergency contacts, and providers can sign up for approval. Jobs, maps, dispatch and SOS are **designed but not built**; the diagrams below describe that design.
 
 - Product and technical plan: [`Roadside-Assistance-App-Plan (1).md`](<Roadside-Assistance-App-Plan (1).md>)
 - Build instructions and full specification: [`AGENTS.md`](AGENTS.md)
+- Progress and next tasks: [`PLAN.md`](PLAN.md)
 
 ---
 
@@ -30,12 +31,14 @@ An on-demand roadside assistance platform, similar to a ride-hailing app but for
 
 | Area | Built | Still to do |
 |---|---|---|
-| Client and provider apps | Title screen, Arabic and English, right-to-left layout | All screens |
+| Client app | Login, cars, emergency contacts, Arabic and English | Map, requests, tracking, payment, SOS |
+| Provider app | Login, sign-up, approval status | Documents, going online, jobs, SOS |
 | `domain` package | Job status list | Transition rules, pricing, validation |
-| `core` package | API error type | API client, login, live connection |
-| `ui_kit` package | App shell, theme, translations | Components, map widgets |
-| Backend | `/health`, three empty Durable Objects | All `/v1` endpoints |
-| Database | Migration with all tables | Hosted Postgres and Hyperdrive |
+| `core` package | API client, login, models | Live connection |
+| `ui_kit` package | Theme, translations, login screen | Map widgets |
+| Backend | Login, profile, vehicles, contacts, device tokens, provider approval | Jobs, dispatch, realtime, SOS |
+| Database | Migrations | Hosted Postgres and Hyperdrive |
+| SMS | Printed to the log in development | Choose a provider |
 | File storage | Nothing | R2 must be enabled first |
 | Ops dashboard | Nothing | Planned for M6 |
 
@@ -247,7 +250,7 @@ erDiagram
 
 - Flutter 3.50.3 (stable)
 - Node.js 22 or later, with Corepack
-- Docker, only for running the database locally
+- Docker, for the local database
 
 ### Apps
 
@@ -258,16 +261,8 @@ dart run melos run analyze
 dart run melos run test
 
 cd apps/client && flutter run     # or apps/provider
-```
-
-### Backend
-
-```bash
-cd backend
-corepack pnpm install
-corepack pnpm typecheck
-corepack pnpm test
-corepack pnpm dev                 # then open http://localhost:8787/health
+# The API defaults to http://localhost:8787. For an Android emulator add:
+#   --dart-define=API_URL=http://10.0.2.2:8787
 ```
 
 ### Database
@@ -277,10 +272,29 @@ docker run -d --name breakdown-pg --platform linux/amd64 \
   -e POSTGRES_PASSWORD=local -p 127.0.0.1:5432:5432 postgis/postgis:17-3.5
 
 cd backend
+corepack pnpm install
 DATABASE_URL=postgres://postgres:local@127.0.0.1:5432/postgres corepack pnpm db:migrate
 ```
 
 Give the container a few seconds to start before migrating.
+
+### Backend
+
+```bash
+cd backend
+cp dev.vars.example .dev.vars     # local settings, git-ignored
+corepack pnpm typecheck
+corepack pnpm test                # needs the database above
+corepack pnpm dev                 # then open http://localhost:8787/health
+```
+
+Login codes are printed in the `pnpm dev` output, because no SMS provider is connected yet.
+
+To approve providers, give your own user the `ops` role in the database, then call `POST /admin/providers/:id/approval`:
+
+```sql
+update users set roles = array_append(roles, 'ops') where phone = '<your number>';
+```
 
 ### Secrets
 
@@ -295,11 +309,11 @@ The workflow in [`ci.yml`](.github/workflows/ci.yml) runs on pull requests and o
 ```mermaid
 flowchart LR
     T[Push or pull request] --> F[flutter<br/>format, analyze, test]
-    T --> B[backend<br/>typecheck, test, migrate]
+    T --> B[backend<br/>typecheck, migrate, test]
     T --> S[size<br/>one build per app]
 ```
 
-**Size budget:** the client app's Android download must stay under 25 MB, and neither app may grow more than 10% above its baseline. The baselines in `tool/size_baseline.json` are still empty, so the growth check only starts once they're filled in.
+**Size budget:** the client app's Android download must stay under 25 MB, and neither app may grow more than 10% above its baseline. The baselines are in `tool/size_baseline.json`. Both apps were about 7 MB when they were recorded, before the login screens were added.
 
 ---
 
@@ -307,14 +321,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    M0[M0<br/>Foundation<br/>in progress] --> M1[M1<br/>Login and<br/>profiles]
+    M0[M0<br/>Foundation] --> M1[M1<br/>Login and<br/>profiles<br/>in progress]
     M1 --> M2[M2<br/>Dispatch]
     M2 --> M3[M3<br/>Realtime and<br/>notifications]
     M3 --> M4[M4<br/>Client app]
     M4 --> M5[M5<br/>Provider app]
     M5 --> M6[M6<br/>SOS and<br/>dashboard]
     M6 --> M7[M7<br/>Hardening and<br/>store release]
-    style M0 fill:#fde68a,stroke:#b45309,color:#111
+    style M1 fill:#fde68a,stroke:#b45309,color:#111
 ```
 
 Task checklists for each milestone are in [`AGENTS.md`](AGENTS.md).

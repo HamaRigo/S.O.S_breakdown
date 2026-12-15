@@ -7,5 +7,9 @@ resolution: workspace
 environment:
   sdk: ^3.14.3
 
+dependencies:
+  # The one HTTP library for both apps (AGENTS.md §9). Small and first-party.
+  http: ^1.7.0
+
 dev_dependencies:
   test: ^1.25.6

@@ -262,7 +262,8 @@ location_pings(provider_id uuid, job_id uuid null, point geography(Point,4326), 
                recorded_at timestamptz) partition by range (recorded_at)
 sos_alerts(id uuid pk, job_id uuid null, raised_by uuid, location geography(Point,4326),
            status text check (status in ('open','acknowledged','resolved')), handled_by uuid, created_at timestamptz)
-emergency_contacts(id uuid pk, user_id uuid, name text, phone text)
+emergency_contacts(id uuid pk, user_id uuid, name text, phone text)   -- at most 5 per user
+otp_codes(phone text pk, code_hash text, expires_at timestamptz, attempts int, sent_count int, window_start, last_sent_at)
 payments(id uuid pk, job_id uuid unique, amount int, method text, confirmed_by uuid, confirmed_at timestamptz)
 ratings(id uuid pk, job_id uuid, from_user uuid, to_user uuid, stars int check (stars between 1 and 5),
         comment text, created_at timestamptz, unique (job_id, from_user))
@@ -297,6 +298,7 @@ POST /v1/me/devices            {app, platform, fcmToken}  (on login and token re
 DELETE /v1/me/devices/:id      on logout
 GET|POST /v1/me/vehicles       PATCH|DELETE /v1/me/vehicles/:id
 GET|POST /v1/me/emergency-contacts   PATCH|DELETE /v1/me/emergency-contacts/:id
+GET|PUT /v1/providers/me     provider profile; PUT applies (changes need approval again)
 GET  /v1/providers/me/balance  commission owed and history (paged)
 GET  /v1/jobs/:id/socket       WebSocket
 POST /v1/providers/me/online   {online: bool}
@@ -306,6 +308,8 @@ POST /v1/sos                   {jobId?, lat, lng, kind}
 POST /v1/sos/:id/location      {lat, lng, ts}  (only the user who raised it)
 GET  /s/:token                 public live-location page (no login)
 GET  /v1/me/jobs               history (paged)
+GET  /admin/providers?status=pending   (paged)
+POST /admin/providers/:id/approval     {approved}
 /admin/*                       ops dashboard API (role=ops), incl. reassign/close a job and record settlements
 ```
 
@@ -314,15 +318,15 @@ GET  /v1/me/jobs               history (paged)
 ## 12. Milestones (do them in order and tick each one off)
 
 ### M0: Foundation
-- [ ] Monorepo, melos, lint rules, CI (format, analyze, test, size budget). *Written; format, analyze and tests pass locally. CI has not run on GitHub, and the size job has never run. After its first run, record the sizes in `tool/size_baseline.json`.*
+- [x] Monorepo, melos, lint rules, CI (format, analyze, test, size budget)
 - [x] `backend/` with Hono, wrangler config above, vitest plugin, `/health`
 - [ ] Postgres (Neon/Supabase) + PostGIS, migrations, Hyperdrive binding. *Migrations are written and tested on a local PostGIS (`DATABASE_URL=... pnpm db:migrate`). The hosted database and Hyperdrive are still to create.*
 - [ ] **Blocked until the owner enables R2:** create bucket `breakdown-media`, add its binding and API token secrets (needed for M1 document upload)
 
 ### M1: Auth & profiles
-- [ ] Phone OTP login, JWT, roles
-- [ ] Device token registration; vehicles and emergency contacts (with the `SosInbox` copy)
-- [ ] Provider onboarding + document upload (R2 presigned) + admin approval
+- [ ] Phone OTP login, JWT, roles. *Built and tested, but no SMS provider is chosen: codes can only be printed locally (`SMS_DEV_LOG=true`).*
+- [ ] Device token registration; vehicles and emergency contacts (with the `SosInbox` copy). *Done except the apps registering a push token, which needs a Firebase project.*
+- [ ] Provider onboarding + document upload (R2 presigned) + admin approval. *Sign-up and approval work. Document upload waits for R2.*
 
 ### M2: Dispatch core
 - [ ] `ZoneIndex` (online/offline, positions, candidate query)

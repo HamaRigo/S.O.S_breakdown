@@ -7,8 +7,14 @@ void main() {
     ('en', 'Breakdown', TextDirection.ltr),
     ('ar', 'المساعدة على الطريق', TextDirection.rtl),
   ]) {
-    testWidgets('shows the title in $code with $direction layout', (tester) async {
-      await tester.pumpWidget(BreakdownApp(locale: Locale(code), title: (l) => l.clientAppTitle));
+    testWidgets('shows text in $code with $direction layout', (tester) async {
+      await tester.pumpWidget(
+        BreakdownApp(
+          locale: Locale(code),
+          title: (l) => l.clientAppTitle,
+          home: Builder(builder: (c) => Text(AppLocalizations.of(c).clientAppTitle)),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(title), findsOneWidget);
