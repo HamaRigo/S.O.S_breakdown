@@ -1,6 +1,7 @@
 import { type Context, Hono } from 'hono';
 import type { AppContext } from '../env';
 import { requireUser } from '../lib/auth';
+import { sosInbox } from '../lib/city';
 import { body, invalid, oneOf, page, paged, phone, text, uuid } from '../lib/input';
 
 const MAX_CONTACTS = 5;
@@ -11,7 +12,7 @@ export async function copyContactsToSosInbox(c: Context<AppContext>): Promise<vo
   const [row] = await sql<{ name: string | null }[]>`select name from users where id = ${user.id}`;
   const contacts = await sql<{ name: string; phone: string }[]>`
     select name, phone from emergency_contacts where user_id = ${user.id} order by id`;
-  await c.env.SOS_INBOX.getByName('doha').setContacts(user.id, {
+  await sosInbox(c.env).setContacts(user.id, {
     firstName: row?.name?.split(/\s+/)[0] ?? null,
     contacts: contacts.map(({ name, phone }) => ({ name, phone })),
   });

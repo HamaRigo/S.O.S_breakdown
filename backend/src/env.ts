@@ -7,6 +7,9 @@ export interface AppEnv extends Env {
   HYPERDRIVE?: { connectionString: string };
   /** "true" prints login codes to the log instead of sending an SMS. Never set in production. */
   SMS_DEV_LOG?: string;
+  /** Without it, candidates are ranked by straight-line distance. */
+  GOOGLE_ROUTES_API_KEY?: string;
+  CITY?: string;
 }
 
 export type User = {

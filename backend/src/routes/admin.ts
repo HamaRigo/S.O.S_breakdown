@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppContext } from '../env';
 import { requireRole, requireUser } from '../lib/auth';
+import { zoneIndex } from '../lib/city';
 import { body, invalid, page, paged, uuid } from '../lib/input';
 
 /** Ops only. The role is granted directly in the database. */
@@ -25,5 +26,7 @@ admin.post('/providers/:id/approval', async (c) => {
   if (typeof approved !== 'boolean') invalid('approved');
   const rows = await c.var.sql`
     update providers set verified = ${approved} where user_id = ${id} returning user_id`;
-  return rows.length ? c.json({ ok: true }) : c.json({ error: 'NOT_FOUND' }, 404);
+  if (!rows.length) return c.json({ error: 'NOT_FOUND' }, 404);
+  if (!approved) await zoneIndex(c.env).remove(id);
+  return c.json({ ok: true });
 });

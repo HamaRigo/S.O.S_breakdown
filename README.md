@@ -2,7 +2,7 @@
 
 An on-demand roadside assistance platform, similar to a ride-hailing app but for car breakdowns. A client asks for help, the nearest available provider accepts, and both follow the job live until it's done. SOS is available on every job screen.
 
-> **Status: login and profiles (milestone M1).** Both apps have phone login. Clients can save cars and emergency contacts, and providers can sign up for approval. Jobs, maps, dispatch and SOS are **designed but not built**; the diagrams below describe that design.
+> **Status: dispatch core (milestone M2).** Both apps have phone login. Clients can save cars and emergency contacts, and providers can sign up for approval. The backend can create jobs and offer them to providers, but the apps have no job screens yet. Maps, push, live tracking and SOS are **designed but not built**.
 
 - Product and technical plan: [`Roadside-Assistance-App-Plan (1).md`](<Roadside-Assistance-App-Plan (1).md>)
 - Build instructions and full specification: [`AGENTS.md`](AGENTS.md)
@@ -33,10 +33,10 @@ An on-demand roadside assistance platform, similar to a ride-hailing app but for
 |---|---|---|
 | Client app | Login, cars, emergency contacts, Arabic and English | Map, requests, tracking, payment, SOS |
 | Provider app | Login, sign-up, approval status | Documents, going online, jobs, SOS |
-| `domain` package | Job status list | Transition rules, pricing, validation |
+| `domain` package | Job statuses and transition rules | Pricing, validation |
 | `core` package | API client, login, models | Live connection |
 | `ui_kit` package | Theme, translations, login screen | Map widgets |
-| Backend | Login, profile, vehicles, contacts, device tokens, provider approval | Jobs, dispatch, realtime, SOS |
+| Backend | Login, profile, vehicles, contacts, device tokens, provider approval, jobs and dispatch | Realtime, push, SOS |
 | Database | Migrations | Hosted Postgres and Hyperdrive |
 | SMS | Printed to the log in development | Choose a provider |
 | File storage | Nothing | R2 must be enabled first |
@@ -321,14 +321,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    M0[M0<br/>Foundation] --> M1[M1<br/>Login and<br/>profiles<br/>in progress]
-    M1 --> M2[M2<br/>Dispatch]
+    M0[M0<br/>Foundation] --> M1[M1<br/>Login and<br/>profiles]
+    M1 --> M2[M2<br/>Dispatch<br/>built]
     M2 --> M3[M3<br/>Realtime and<br/>notifications]
     M3 --> M4[M4<br/>Client app]
     M4 --> M5[M5<br/>Provider app]
     M5 --> M6[M6<br/>SOS and<br/>dashboard]
     M6 --> M7[M7<br/>Hardening and<br/>store release]
-    style M1 fill:#fde68a,stroke:#b45309,color:#111
+    style M2 fill:#fde68a,stroke:#b45309,color:#111
 ```
 
 Task checklists for each milestone are in [`AGENTS.md`](AGENTS.md).

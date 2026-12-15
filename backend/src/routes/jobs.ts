@@ -1,0 +1,131 @@
+import { Hono } from 'hono';
+import type { Job } from '../durable/JobRoom';
+import { ACTIONS, type JobActor } from '../durable/transitions';
+import type { AppContext } from '../env';
+import { requireUser } from '../lib/auth';
+import { body, coordinate, invalid, oneOf, text, uuid } from '../lib/input';
+import { SERVICES } from './providers';
+
+export const jobs = new Hono<AppContext>();
+jobs.use(requireUser);
+
+const optionalText = (value: unknown, field: string, max: number) =>
+  value === undefined || value === null || value === '' ? null : text(value, field, max);
+
+function point(value: unknown, field: string) {
+  if (typeof value !== 'object' || value === null) invalid(field);
+  const { lat, lng } = value as Record<string, unknown>;
+  return { lat: coordinate(lat, 90, field), lng: coordinate(lng, 180, field) };
+}
+
+jobs.post('/', async (c) => {
+  const input = await body(c);
+  const service = oneOf(input.service, SERVICES, 'service');
+  const vehicleId = uuid(typeof input.vehicleId === 'string' ? input.vehicleId : undefined);
+  const pickup = point(input.pickup, 'pickup');
+  const dropoff = service === 'tow' ? point(input.dropoff, 'dropoff') : null;
+  const issues = input.issues ?? [];
+  if (!Array.isArray(issues) || issues.length > 10) invalid('issues');
+  const issueList = issues.map((i) => text(i, 'issues', 40));
+  const notes = optionalText(input.notes, 'notes', 500);
+  const pickupNote = optionalText(input.pickupNote, 'pickupNote', 200);
+  const travelDirection = optionalText(input.travelDirection, 'travelDirection', 100);
+  const sos = input.sos === true;
+  const { sql, user } = c.var;
+
+  const [vehicle] = await sql<{ is_ev: boolean }[]>`
+    select is_ev from vehicles where id = ${vehicleId} and client_id = ${user.id}`;
+  if (!vehicle) invalid('vehicleId');
+
+  const geography = (p: { lat: number; lng: number } | null) =>
+    p ? sql`st_point(${p.lng}, ${p.lat}, 4326)::geography` : null;
+  let id: string;
+  try {
+    const [row] = await sql<{ id: string }[]>`
+      insert into jobs (client_id, vehicle_id, service, issues, notes, pickup, pickup_note,
+        travel_direction, dropoff, sos_flag, payment_method)
+      values (${user.id}, ${vehicleId}, ${service}, ${issueList}, ${notes}, ${geography(pickup)},
+        ${pickupNote}, ${travelDirection}, ${geography(dropoff)}, ${sos}, 'cash')
+      returning id`;
+    id = row!.id;
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') return c.json({ error: 'JOB_ALREADY_OPEN' }, 409);
+    throw e;
+  }
+
+  try {
+    const job = await c.env.JOB_ROOM.getByName(id).create({
+      id, clientId: user.id, service, sos, pickup,
+      needsFlatbed: vehicle.is_ev || input.needsFlatbed === true,
+    });
+    return c.json({ job: publicJob(job) }, 201);
+  } catch (e) {
+    // Without its room the job can never progress, so do not leave it blocking the client.
+    await sql`update jobs set status = 'no_provider_found' where id = ${id} and status = 'searching'`;
+    throw e;
+  }
+});
+
+function publicJob(job: Job) {
+  const { id, status, service, sos, pickup, providerId, finalPrice, at } = job;
+  return { id, status, service, sos, pickup, providerId, finalPrice, at };
+}
+
+jobs.get('/:id', async (c) => {
+  const id = uuid(c.req.param('id'));
+  const { sql, user } = c.var;
+  const view = await c.env.JOB_ROOM.getByName(id).view(user.id);
+  if (!view) return c.json({ error: 'NOT_FOUND' }, 404);
+
+  const [details] = await sql`
+    select j.issues, j.notes, j.pickup_note as "pickupNote", j.travel_direction as "travelDirection",
+      st_y(j.dropoff::geometry) as "dropoffLat", st_x(j.dropoff::geometry) as "dropoffLng",
+      json_build_object('make', v.make, 'model', v.model, 'colour', v.colour, 'plate', v.plate) as vehicle
+    from jobs j left join vehicles v on v.id = j.vehicle_id where j.id = ${id}`;
+
+  // Names and phone numbers are shared only once a provider has accepted.
+  const isClient = user.id === view.clientId;
+  const otherId = isClient ? view.providerId : user.id === view.providerId ? view.clientId : null;
+  const [other] = otherId
+    ? await sql`
+        select u.name, u.phone, p.truck_plate as "truckPlate", p.rating
+        from users u left join providers p on p.user_id = u.id where u.id = ${otherId}`
+    : [];
+
+  // An offered provider does not need the plate to decide.
+  if (!isClient && !otherId && details?.vehicle) delete details.vehicle.plate;
+
+  return c.json({
+    job: { ...publicJob(view), offerExpiresAt: view.offerExpiresAt, ...details },
+    other: other ?? null,
+  });
+});
+
+const STATUS_FOR: Record<string, 403 | 404> = { FORBIDDEN: 403, NOT_FOUND: 404 };
+
+jobs.post('/:id/actions', async (c) => {
+  const id = uuid(c.req.param('id'));
+  const input = await body(c);
+  const action = oneOf(input.action, ACTIONS, 'action');
+  const reason = optionalText(input.reason, 'reason', 200) ?? undefined;
+  let finalPrice: number | undefined;
+  if (action === 'complete') {
+    if (!Number.isInteger(input.finalPrice) || (input.finalPrice as number) < 0 ||
+      (input.finalPrice as number) > 2_000_000_000) invalid('finalPrice');
+    finalPrice = input.finalPrice as number;
+  }
+  const { sql, user } = c.var;
+
+  const [job] = await sql<{ client_id: string }[]>`select client_id from jobs where id = ${id}`;
+  if (!job) return c.json({ error: 'NOT_FOUND' }, 404);
+  const actor: JobActor = job.client_id === user.id ? 'client' : 'provider';
+  if (actor === 'provider') {
+    // Golden rule 3. A suspended provider can still finish the job in hand.
+    const [p] = await sql`select 1 from providers where user_id = ${user.id} and verified`;
+    if (!p) return c.json({ error: 'FORBIDDEN' }, 403);
+  }
+
+  const result = await c.env.JOB_ROOM.getByName(id).act(user.id, actor, action, { finalPrice, reason });
+  if (!result.ok) return c.json({ error: result.error }, STATUS_FOR[result.error] ?? 409);
+  return c.json({ job: publicJob(result.job) });
+});

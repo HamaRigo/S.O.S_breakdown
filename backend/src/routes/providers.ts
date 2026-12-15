@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import type { AppContext } from '../env';
-import { requireUser } from '../lib/auth';
-import { body, invalid, oneOf, text } from '../lib/input';
+import { requireRole, requireUser } from '../lib/auth';
+import { zoneIndex } from '../lib/city';
+import { body, coordinate, invalid, oneOf, text } from '../lib/input';
 
 export const SERVICES = ['tow', 'battery', 'flat_tyre', 'fuel', 'lockout', 'mechanic'] as const;
 export const TRUCK_TYPES = ['flatbed', 'wheel_lift', 'service_van'] as const;
@@ -42,5 +43,38 @@ providers.put('/me', async (c) => {
       returning services, truck_type as "truckType", truck_plate as "truckPlate", verified, suspended`;
     return saved;
   });
+  // A changed application must be approved again before any new offers.
+  if (!row!.verified) await zoneIndex(c.env).remove(user.id);
   return c.json({ provider: row });
+});
+
+function point(value: unknown) {
+  const { lat, lng } = (value ?? {}) as Record<string, unknown>;
+  return { lat: coordinate(lat, 90, 'lat'), lng: coordinate(lng, 180, 'lng') };
+}
+
+providers.post('/me/online', async (c) => {
+  const input = await body(c);
+  if (typeof input.online !== 'boolean') invalid('online');
+  const zone = zoneIndex(c.env);
+  if (!input.online) {
+    return (await zone.goOffline(c.var.user.id))
+      ? c.json({ online: false })
+      : c.json({ error: 'ON_A_JOB' }, 409);
+  }
+  const at = point(input);
+  const [p] = await c.var.sql<{ services: string[]; truck_type: string }[]>`
+    select services, truck_type from providers
+    where user_id = ${c.var.user.id} and verified and not suspended`;
+  if (!p) return c.json({ error: 'NOT_APPROVED' }, 403);
+  await zone.goOnline(c.var.user.id, { services: p.services, truckType: p.truck_type }, at);
+  return c.json({ online: true });
+});
+
+/** A batch of positions, newest last. A heartbeat repeats the last one (AGENTS.md §9). */
+providers.post('/me/location', requireRole('provider'), async (c) => {
+  const batch: unknown = await c.req.json().catch(() => null);
+  if (!Array.isArray(batch) || batch.length === 0 || batch.length > 100) invalid('body');
+  const online = await zoneIndex(c.env).seen(c.var.user.id, point(batch.at(-1)));
+  return c.json({ online });
 });

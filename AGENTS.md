@@ -329,11 +329,11 @@ POST /admin/providers/:id/approval     {approved}
 - [ ] Provider onboarding + document upload (R2 presigned) + admin approval. *Sign-up and approval work. Document upload waits for R2.*
 
 ### M2: Dispatch core
-- [ ] `ZoneIndex` (online/offline, positions, candidate query)
-- [ ] `JobRoom` (state machine, offers, 20 s alarms, accept that can only happen once, no-provider timeout)
-- [ ] Routes API ranking with field mask
-- [ ] One-alarm timer scheduler; `claim` / `release` in `ZoneIndex`
-- [ ] Tests: two providers accepting at the same moment → exactly one wins; one provider accepting two jobs at once → gets exactly one; timeout → next provider; SOS → top 3 at once; parked provider with heartbeats still gets offers; offer, timeout and ETA timers all fire
+- [x] `ZoneIndex` (online/offline, positions, candidate query)
+- [x] `JobRoom` (state machine, offers, 20 s alarms, accept that can only happen once, no-provider timeout). *Providers cannot learn of an offer until M3 adds push.*
+- [x] Routes API ranking with field mask. *Tested against a fake; not yet against Google (needs `GOOGLE_ROUTES_API_KEY`). Without a key it ranks by straight-line distance.*
+- [x] One-alarm timer scheduler; `claim` / `release` in `ZoneIndex`
+- [x] Tests: two providers accepting at the same moment → exactly one wins; one provider accepting two jobs at once → gets exactly one; timeout → next provider; SOS → top 3 at once; parked provider with heartbeats still gets offers; offer and timeout timers fire (the ETA timer arrives with M3)
 
 ### M3: Realtime & notifications
 - [ ] WebSocket hibernation rooms, position forwarding, ETA every 45 s

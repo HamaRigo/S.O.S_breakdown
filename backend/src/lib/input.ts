@@ -20,6 +20,11 @@ export function text(value: unknown, field: string, max = 60): string {
   return s;
 }
 
+export function coordinate(value: unknown, limit: number, field: string): number {
+  if (typeof value !== 'number' || !(Math.abs(value) <= limit)) invalid(field);
+  return value;
+}
+
 /** International format, such as +97455512345. */
 export function phone(value: unknown, field = 'phone'): string {
   const s = typeof value === 'string' ? value.replace(/[\s-]/g, '') : '';

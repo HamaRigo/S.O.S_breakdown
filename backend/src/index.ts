@@ -4,6 +4,7 @@ import type { AppContext } from './env';
 import { database } from './lib/db';
 import { admin } from './routes/admin';
 import { auth } from './routes/auth';
+import { jobs } from './routes/jobs';
 import { me } from './routes/me';
 import { providers } from './routes/providers';
 
@@ -19,6 +20,7 @@ app.use('/v1/*', database);
 app.use('/admin/*', database);
 app.route('/v1/auth', auth);
 app.route('/v1/me', me);
+app.route('/v1/jobs', jobs);
 app.route('/v1/providers', providers);
 app.route('/admin', admin);
 

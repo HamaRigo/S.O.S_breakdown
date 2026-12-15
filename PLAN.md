@@ -14,15 +14,15 @@ Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.m
 |---|---|
 | M0 Foundation | Code done. Hosted database and R2 still missing |
 | M1 Login and profiles | Mostly done |
-| M2 Dispatch | Not started. **Next** |
-| M3–M7 | Not started |
+| M2 Dispatch | Built and tested locally |
+| M3–M7 | Not started. **M3 is next** |
 
 ---
 
 ## Do first when you resume
 
 - [x] Commit and push the M1 work to `master`
-- [ ] Watch CI. The size check may fail, because the login screens could add more than 10% to the apps. If the growth is justified, update `tool/size_baseline.json`
+- [x] Size baselines raised to about 7.9 MB after the M1 login screens (client limit is 25 MB)
 - [ ] Optional cleanup: `git rm -r --cached .idea backend/worker-configuration.d.ts` (tracked by mistake, now ignored)
 
 ---
@@ -89,11 +89,12 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 - [ ] 🟢 Try the screens on a phone or emulator (needs Android Studio on your Mac)
 
 ### M2: Dispatch core
-- [ ] 🟢 `ZoneIndex`: online/offline, positions, candidate search
-- [ ] 🟢 `JobRoom`: status changes, offers, 20 s timer, 4-minute limit
-- [ ] 🟢 One-alarm timer scheduler, and `claim` / `release` of providers
-- [ ] 🟢 Tests for double accept, timeouts, SOS and parked providers
-- [ ] 🟢 Driving-time ranking, tested against a fake (🔒 real calls need the Maps key)
+- [x] `ZoneIndex`: online/offline, positions, candidate search
+- [x] `JobRoom`: status changes, offers, 20 s timer, 4-minute limit, job endpoints
+- [x] One-alarm timer scheduler, and `claim` / `release` of providers
+- [x] Tests for double accept, timeouts, SOS and parked providers
+- [ ] One test failed once in about 45 runs (`lets only the people on the job see it or act on it`). Cause unknown; its checks are now more detailed
+- [x] Driving-time ranking, tested against a fake (🔒 real calls need the Maps key)
 
 ### M3: Realtime and notifications
 - [ ] 🟢 Live connection per job, position forwarding, ETA every 45 s
@@ -113,6 +114,7 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 - [ ] 🟢 SOS button, logging, live-location page, offline SMS fallback
 - [ ] 🔒 Contact texts (needs an SMS provider)
 - [ ] 🟢 Dashboard: live map, jobs, approvals, prices, commission
+- [ ] 🟢 Charge commission when a job completes; suspending a provider must also remove them from `ZoneIndex`
 
 ### M7: Hardening and release
 - [ ] Load and battery tests, fake-GPS detection, rate limits, logs and alerts
