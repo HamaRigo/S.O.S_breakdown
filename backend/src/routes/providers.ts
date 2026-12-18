@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import type { AppContext } from '../env';
 import { requireRole, requireUser } from '../lib/auth';
 import { zoneIndex } from '../lib/city';
-import { body, coordinate, invalid, oneOf, text } from '../lib/input';
+import { balance } from '../lib/commission';
+import { body, coordinate, invalid, oneOf, page, paged, text } from '../lib/input';
 
 export const SERVICES = ['tow', 'battery', 'flat_tyre', 'fuel', 'lockout', 'mechanic'] as const;
 export const TRUCK_TYPES = ['flatbed', 'wheel_lift', 'service_van'] as const;
@@ -107,5 +108,46 @@ providers.post('/me/location', requireRole('provider'), async (c) => {
       ...at, h: number(h), v: number(v), ts: number(ts) ?? Date.now(),
     });
   }
+  if (jobId) await savePings(c.var.sql, c.var.user.id, jobId, batch);
   return c.json({ online });
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * History for disputes and analytics, kept only while on a job. Points that do not parse are
+ * skipped, and a failure never fails the post: the live position has already been handled.
+ */
+async function savePings(sql: AppContext['Variables']['sql'], providerId: string, jobId: string, batch: unknown[]) {
+  const now = Date.now();
+  const rows = batch.flatMap((raw) => {
+    const p = raw as Record<string, unknown>;
+    const lat = p?.lat, lng = p?.lng;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return [];
+    const ts = typeof p.ts === 'number' && p.ts > now - DAY_MS && p.ts < now + 60_000 ? p.ts : now;
+    const h = typeof p.h === 'number' && Number.isFinite(p.h) ? Math.round(p.h) % 360 : null;
+    const v = typeof p.v === 'number' && Number.isFinite(p.v) ? p.v : null;
+    return [{ lat, lng, h: h === null ? null : (h + 360) % 360, v, at: new Date(ts) }];
+  });
+  if (!rows.length) return;
+  try {
+    await sql`
+      insert into location_pings (provider_id, job_id, point, heading, speed, recorded_at)
+      select ${providerId}::uuid, ${jobId}::uuid, st_setsrid(st_makepoint(r.lng, r.lat), 4326)::geography,
+             r.h, r.v, r.at
+      from json_to_recordset(${JSON.stringify(rows)}::json)
+        as r(lat float8, lng float8, h int, v real, at timestamptz)`;
+  } catch (e) {
+    console.error('Could not save location pings', e);
+  }
+}
+
+/** What the provider owes ops, and the history behind it (paged). */
+providers.get('/me/balance', requireRole('provider'), async (c) => {
+  const p = page(c);
+  const id = c.var.user.id;
+  const rows = await c.var.sql`
+    select id, type, amount, job_id as "jobId", created_at as "at" from commission_ledger
+    where provider_id = ${id} order by id desc limit ${p.limit + 1} offset ${p.offset}`;
+  return c.json({ owed: await balance(c.var.sql, id), ...paged(rows, p) });
 });

@@ -5,7 +5,7 @@ import type { AppContext, AppEnv } from '../env';
 export function connect(env: AppEnv): postgres.Sql {
   const url = env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_NOT_CONFIGURED');
-  return postgres(url, { max: 1, onnotice: () => {} });
+  return postgres(url, { max: 1, onnotice: () => {}, connect_timeout: 10 });
 }
 
 /** Opens a connection for this request and closes it afterwards. */

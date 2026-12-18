@@ -12,6 +12,8 @@ export interface AppEnv extends Env {
   /** Without it, no push messages are sent. */
   FCM_SERVICE_ACCOUNT_JSON?: string;
   CITY?: string;
+  /** Base of SOS share links. Defaults to the address the request came to. */
+  PUBLIC_URL?: string;
 }
 
 export type User = {
@@ -24,5 +26,5 @@ export type User = {
 
 export type AppContext = {
   Bindings: AppEnv;
-  Variables: { sql: import('postgres').Sql; user: User };
+  Variables: { sql: import('postgres').Sql; user: User; userId: string };
 };

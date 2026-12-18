@@ -33,3 +33,22 @@ export const requireRole = (role: string) =>
     if (!c.var.user.roles.includes(role)) return c.json({ error: 'FORBIDDEN' }, 403);
     await next();
   });
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Checks the token only and never reads Postgres, so SOS works when the database is down.
+ * Use it only where that matters: everything else uses `requireUser` (golden rule 3).
+ */
+export const requireToken = createMiddleware<AppContext>(async (c, next) => {
+  const token = c.req.header('Authorization')?.match(/^Bearer (.+)$/)?.[1];
+  if (!token || !c.env.JWT_SECRET) return c.json({ error: 'UNAUTHORIZED' }, 401);
+  try {
+    const sub = (await verify(token, c.env.JWT_SECRET, 'HS256')).sub;
+    if (typeof sub !== 'string' || !UUID.test(sub)) return c.json({ error: 'UNAUTHORIZED' }, 401);
+    c.set('userId', sub);
+  } catch {
+    return c.json({ error: 'UNAUTHORIZED' }, 401);
+  }
+  await next();
+});

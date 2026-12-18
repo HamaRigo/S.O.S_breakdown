@@ -1,6 +1,6 @@
 # Work plan: what's done and what's left
 
-**Last updated:** 15 December 2026
+**Last updated:** 18 December 2026
 
 Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.md); this file tracks progress and next steps.
 
@@ -18,7 +18,8 @@ Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.m
 | M4 Client app | Done except the map |
 | M5 Provider app | Main screens work while the app is open |
 | M3 Realtime and push | Built and tested locally; push never sent to a real phone |
-| M6, M7 | Not started |
+| M6 | Backend for SOS, commission and position history written, **not tested yet**. Apps' SOS screens and dashboard not started |
+| M7 | Not started |
 
 ---
 
@@ -26,6 +27,7 @@ Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.m
 
 - [x] Commit and push the M1 work to `master`
 - [x] Size baselines raised to about 7.9 MB after the M1 login screens (client limit is 25 MB)
+- [ ] **Run the tests** once Docker is unpaused: start the database (README), `db:migrate`, then `npx vitest run` in `backend/`. The 18 Dec work has never been run
 - [ ] Optional cleanup: `git rm -r --cached .idea backend/worker-configuration.d.ts` (tracked by mistake, now ignored)
 
 ---
@@ -104,7 +106,7 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 - [x] Arrival time every 45 s, tested against a fake (🔒 real values need the Maps key)
 - [x] Server side of push, tested against a fake
 - [ ] 🔒 Apps receive push, and a real delivery test (needs Firebase)
-- [ ] 🟢 Save position history to `location_pings` (the table exists, nothing writes to it)
+- [ ] Position history to `location_pings` written 18 Dec (only while on a job, never fails the post), **untested**
 
 ### M4: Client app
 - [x] Service picker, car picker, request, searching, status tracking, call and cancel (Stitch design style)
@@ -121,10 +123,10 @@ Never paste keys or tokens into a chat or commit them. Use `wrangler secret put`
 - [x] Tell the provider when the client cancels
 
 ### M6: SOS and ops dashboard
-- [ ] 🟢 SOS logging (the button exists and only offers to call emergency services), live-location page, offline SMS fallback
+- [ ] SOS backend written 18 Dec (`SosInbox`, `/v1/sos`, `/s/:token`, ops endpoints) and typechecks, **tests not run yet** (start the local database, then `vitest run test/sos.test.ts`). Still to do: the apps' SOS screens (hold 3 s, banner, offline SMS), which need Flutter installed
 - [ ] 🔒 Contact texts (needs an SMS provider)
 - [ ] 🟢 Dashboard: live map, jobs, approvals, prices, commission
-- [ ] 🟢 Charge commission when a job completes; suspending a provider must also remove them from `ZoneIndex`
+- [ ] Commission written 18 Dec, **untested**: charge on completion (`lib/commission.ts`, rate and limit in KV `CONFIG` key `commission` as `{rateBp, limit}`), auto-suspend and removal from `ZoneIndex`, `POST /admin/providers/:id/settlements`, `GET /v1/providers/me/balance`
 
 ### M7: Hardening and release
 - [ ] Load and battery tests, fake-GPS detection, rate limits, logs and alerts

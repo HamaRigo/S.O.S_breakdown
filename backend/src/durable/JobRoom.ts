@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { AppEnv } from '../env';
 import { zoneIndex } from '../lib/city';
+import { charge } from '../lib/commission';
 import { connect } from '../lib/db';
 import { distanceM, type Point } from '../lib/geo';
 import {
@@ -450,6 +451,25 @@ export class JobRoom extends DurableObject<AppEnv> {
     });
   }
 
+  /**
+   * Marks the job as an SOS job, for the client or the assigned provider only. Later offers go
+   * to three providers at once. Safe to repeat. Returns whether this user is part of the job.
+   */
+  flagSos(userId: string): boolean {
+    const job = this.load();
+    if (!job || FINAL.includes(job.status)) return false;
+    if (userId !== job.clientId && userId !== job.providerId) return false;
+    if (!job.sos) {
+      job.sos = true;
+      this.save(job, { type: 'sos', actor: userId });
+      this.ctx.waitUntil(this.sync());
+    }
+    this.broadcast([job.clientId, job.providerId], {
+      t: 'sos', by: userId === job.clientId ? 'client' : 'provider',
+    });
+    return true;
+  }
+
   /** Copies the latest state to Postgres. Failures are retried by a timer. */
   private sync(): Promise<void> {
     // Chained, so an older copy can never overwrite a newer one.
@@ -469,7 +489,7 @@ export class JobRoom extends DurableObject<AppEnv> {
       db = connect(this.env);
       await db.begin(async (tx) => {
         await tx`
-          update jobs set status = ${job.status}, provider_id = ${job.providerId},
+          update jobs set status = ${job.status}, sos_flag = ${job.sos}, provider_id = ${job.providerId},
             final_price = ${job.finalPrice}, cancelled_by = ${job.cancelledBy},
             cancel_reason = ${job.cancelReason}, offered_at = ${when('offered')},
             accepted_at = ${when('on_the_way')}, arrived_at = ${when('arrived')},
@@ -491,6 +511,10 @@ export class JobRoom extends DurableObject<AppEnv> {
             on conflict (job_id, seq) do nothing`;
         }
       });
+      // After the copy, so the job row exists. Repeating it adds nothing (one charge per job).
+      if (job.status === 'completed' && job.providerId && job.finalPrice !== null) {
+        await charge(db, this.env, { id: job.id, providerId: job.providerId, finalPrice: job.finalPrice });
+      }
       this.timers.cancel('sync');
     } catch (e) {
       console.error(`Could not copy job ${job.id} to Postgres`, e);

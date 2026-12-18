@@ -7,6 +7,7 @@ import { auth } from './routes/auth';
 import { jobs } from './routes/jobs';
 import { me } from './routes/me';
 import { providers } from './routes/providers';
+import { share, sos } from './routes/sos';
 
 export { JobRoom } from './durable/JobRoom';
 export { SosInbox } from './durable/SosInbox';
@@ -15,6 +16,10 @@ export { ZoneIndex } from './durable/ZoneIndex';
 const app = new Hono<AppContext>();
 
 app.get('/health', (c) => c.json({ ok: true }));
+
+// SOS and its public page come before the database middleware: they must work without Postgres.
+app.route('/v1/sos', sos);
+app.route('/s', share);
 
 app.use('/v1/*', database);
 app.use('/admin/*', database);
