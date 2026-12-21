@@ -1,6 +1,6 @@
 # Work plan: what's done and what's left
 
-**Last updated:** 18 December 2026
+**Last updated:** 21 December 2026
 
 Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.md); this file tracks progress and next steps.
 
@@ -27,7 +27,7 @@ Start here when you come back. Full specifications are in [`AGENTS.md`](AGENTS.m
 
 - [x] Commit and push the M1 work to `master`
 - [x] Size baselines raised to about 7.9 MB after the M1 login screens (client limit is 25 MB)
-- [ ] **Run the tests** once Docker is unpaused: start the database (README), `db:migrate`, then `npx vitest run` in `backend/`. The 18 Dec work has never been run
+- [ ] **Run the tests** once Docker is unpaused: start the database (README), `db:migrate`, then `npx vitest run` in `backend/`. The 18 Dec work has never been run. What to run and cover is listed in [`TEST_REQUIREMENTS.md`](TEST_REQUIREMENTS.md)
 - [ ] Optional cleanup: `git rm -r --cached .idea backend/worker-configuration.d.ts` (tracked by mistake, now ignored)
 
 ---
